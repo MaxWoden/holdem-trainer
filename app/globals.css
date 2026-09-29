@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/*
+  Дизайн-система «Фишка».
+  Все цвета, шрифты и радиусы живут здесь как токены.
+  В компонентах используем только их: bg-surface, text-gold, border-line и т.д.
+  Хочешь поменять стиль всего казино — меняешь значения тут, а не в каждом компоненте.
+*/
+@theme {
+  /* Фон и поверхности: почти чёрный с зелёным оттенком, как сукно ночью */
+  --color-bg: #0a110f;
+  --color-surface: #111b18;
+  --color-surface-2: #182622;
+  --color-line: #243631;
+
+  /* Текст */
+  --color-ink: #eef3f0;
+  --color-muted: #8fa39c;
+
+  /* Акценты */
+  --color-gold: #e9b949; /* главный: кнопки, баланс, логотип */
+  --color-gold-strong: #f5cd6a; /* hover для золотого */
+  --color-win: #34d399; /* выигрыш */
+  --color-loss: #f25f5c; /* проигрыш */
+
+  /* Шрифты (переменные задаются в layout.tsx через next/font) */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-unbounded), var(--font-inter), sans-serif;
+
+  --radius-card: 1rem;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
