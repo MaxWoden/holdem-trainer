@@ -7,10 +7,10 @@ export async function generateStaticParams() {
   return slotVariants.map((variant) => ({ theme: variant.id }));
 }
 
-export default async function SlotThemePage({
+export default async function LuckySevens({
   params,
 }: {
-  params: Promise<{ theme: string }>;
+  params: { theme: string };
 }) {
   const { theme } = await params;
   const variant = getSlotVariant(theme);
