@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getGames } from "@/lib/games";
 
 const features = [
   {
@@ -15,18 +14,6 @@ const features = [
     text: "Таблица лидеров обновляется на каждый запрос. Попади в топ.",
   },
 ];
-
-// ВРЕМЕННО: эксперимент с инвалидацией кэша. Та же getGames() с тегом 'games',
-// что и на /games. Смотрим, какие кнопки на /games меняют это время.
-// После эксперимента удалить этот компонент и его вызов ниже.
-async function GamesCacheProbe() {
-  const { fetchedAt } = await getGames();
-  return (
-    <p className="text-center text-xs text-muted">
-      Кэш списка игр обновлён: {fetchedAt}
-    </p>
-  );
-}
 
 export default function HomePage() {
   return (
@@ -63,8 +50,6 @@ export default function HomePage() {
           </div>
         ))}
       </section>
-
-      <GamesCacheProbe />
     </div>
   );
 }

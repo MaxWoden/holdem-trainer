@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getGames, getGameBySlug } from "@/lib/games";
 import { slotVariants } from "@/lib/slot-variants";
-import { placeBet } from "@/app/actions";
+import { CoinFlipGame } from "@/components/games/coin-flip/CoinFlipGame";
 
 // Какие игры собрать заранее. Ключ объекта совпадает с названием папки [slug].
 export async function generateStaticParams() {
@@ -38,7 +38,7 @@ export default async function GamePage({
         </Link>
       </div>
 
-      {/* Диспетчер по типу игры: у слотов выбор темы, остальные пока заглушки */}
+      {/* Диспетчер по типу игры: слоты — выбор темы, монетка — форма ставки, кости — заглушка */}
       {game.type === "slots" && (
         <div className="grid gap-4 md:grid-cols-3">
           {slotVariants.map((variant) => (
@@ -60,17 +60,17 @@ export default async function GamePage({
             </Link>
           ))}
         </div>
-      ) }
-      
-      {game.type === "coin-flip" && (
-        <div className="grid gap-4 md:grid-cols-3">
-          <form action={placeBet}>
-            <input type='number' name='amount'/>
-            <button type='submit'>поставить</button>
-          </form>
-        </div>
-      ) }
+      )}
 
+      {game.type === "coin-flip" && (
+       <CoinFlipGame slug={game.slug} minBet={game.minBet} maxBet={game.maxBet} />
+      )}
+
+      {game.type === "dice" && (
+        <div className="rounded-card border border-line bg-surface p-6 text-muted">
+          Эта игра пока в разработке.
+        </div>
+      )}
     </div>
   );
 }
