@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getGames, getGameBySlug } from "@/lib/games";
+import { RulesList } from "@/components/games/RulesList";
 
 // Без аргументов: Next вызывает её при сборке.
 // Ключ `slug` совпадает с папкой [slug], а текст правил сюда не кладём:
@@ -8,6 +10,18 @@ import { getGames, getGameBySlug } from "@/lib/games";
 export async function generateStaticParams() {
   const { games } = await getGames();
   return games.map((game) => ({ slug: game.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const game = await getGameBySlug(slug);
+  if (!game) return {};
+
+  return { title: `Правила: ${game.title}` };
 }
 
 export default async function RulesPage({
@@ -34,11 +48,10 @@ export default async function RulesPage({
         </h1>
       </div>
 
-      <ol className="list-decimal space-y-3 rounded-card border border-line bg-surface p-6 pl-10 text-muted">
-        {game.rules.map((rule) => (
-          <li key={rule}>{rule}</li>
-        ))}
-      </ol>
+      <RulesList
+        rules={game.rules}
+        className="rounded-card border border-line bg-surface p-6 pl-10"
+      />
     </div>
   );
 }

@@ -28,6 +28,131 @@
   --font-display: var(--font-unbounded), var(--font-inter), sans-serif;
 
   --radius-card: 1rem;
+
+  /* Игровой стол: зелёное сукно и деревянный борт */
+  --color-felt: #0d4a32;
+  --color-felt-dark: #083322;
+  --color-wood: #4a2f17;
+
+  /* Золотое свечение для карточек при наведении: класс shadow-glow */
+  --shadow-glow: 0 0 0 1px rgb(233 185 73 / 0.35),
+    0 16px 40px -16px rgb(233 185 73 / 0.45);
+
+  /* Анимации: классы animate-marquee и animate-fade-up */
+  --animate-marquee: marquee 45s linear infinite;
+  --animate-fade-up: fade-up 0.5s ease-out both;
+
+  /* Игры. У подлёта монеты две одинаковые анимации: если поменять имя
+     анимации на элементе, браузер запускает её заново — так монета
+     подпрыгивает на каждом броске без пересоздания элемента. */
+  --animate-coin-toss-a: coin-toss-a 1.2s cubic-bezier(0.3, 0.7, 0.4, 1);
+  --animate-coin-toss-b: coin-toss-b 1.2s cubic-bezier(0.3, 0.7, 0.4, 1);
+  --animate-dice-tumble: dice-tumble 0.35s ease-in-out infinite;
+  --animate-dice-land: dice-land 0.45s ease-out both;
+  --animate-win-pop: win-pop 0.5s ease-out both;
+  --animate-win-glow: win-glow 1.2s ease-in-out infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes coin-toss-a {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    45% {
+      transform: translateY(-80px) scale(1.08);
+    }
+  }
+
+  @keyframes coin-toss-b {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    45% {
+      transform: translateY(-80px) scale(1.08);
+    }
+  }
+
+  @keyframes dice-tumble {
+    0%,
+    100% {
+      transform: rotate(0deg) translate(0, 0);
+    }
+    25% {
+      transform: rotate(-14deg) translate(-5px, -8px);
+    }
+    50% {
+      transform: rotate(12deg) translate(4px, 2px);
+    }
+    75% {
+      transform: rotate(-8deg) translate(-2px, -4px);
+    }
+  }
+
+  @keyframes dice-land {
+    0% {
+      transform: scale(1.15) rotate(-6deg);
+    }
+    60% {
+      transform: scale(0.96) rotate(2deg);
+    }
+    100% {
+      transform: scale(1) rotate(0deg);
+    }
+  }
+
+  @keyframes win-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes win-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(233 185 73 / 0);
+    }
+    50% {
+      box-shadow: 0 0 18px 4px rgb(233 185 73 / 0.6);
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Сукно игрового стола: светлее в центре, темнее к краям, как под лампой. */
+@utility felt {
+  background: radial-gradient(
+    ellipse at center,
+    #12603f 0%,
+    var(--color-felt) 45%,
+    var(--color-felt-dark) 100%
+  );
 }
 
 html {
@@ -35,8 +160,24 @@ html {
 }
 
 body {
-  background-color: var(--color-bg);
+  /* Мягкая подсветка сверху, чтобы фон не был плоским */
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #15261f 0%, transparent 60%),
+    var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Если в системе включено «уменьшить движение», все анимации и переходы
+   почти мгновенные. Это настройка доступности: у части людей от движения
+   на экране кружится голова. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

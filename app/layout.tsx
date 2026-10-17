@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Inter, Unbounded } from "next/font/google";
+import { HeaderBalance } from "@/components/layout/HeaderBalance";
+import { NavLinks, NavLinksFallback } from "@/components/layout/NavLinks";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,12 +24,6 @@ export const metadata: Metadata = {
   description: "Учебный проект: игры на виртуальные фишки, без реальных денег.",
 };
 
-const navItems = [
-  { href: "/games", label: "Игры" },
-  { href: "/leaderboard", label: "Рейтинг" },
-  { href: "/profile", label: "Профиль" },
-];
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -35,29 +32,32 @@ export default function RootLayout({
   return (
     <html lang="ru" className={`${inter.variable} ${unbounded.variable}`}>
       <body className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-10 border-b border-line bg-bg/80 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4">
-            <Link href="/" className="font-display text-xl font-bold text-gold">
+        <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6">
+            <Link
+              href="/"
+              className="flex shrink-0 items-center gap-2 font-display text-xl font-bold text-gold"
+            >
+              {/* Логотип: фишка из CSS — круг с пунктирной каймой */}
+              <span
+                aria-hidden
+                className="h-7 w-7 rounded-full border-4 border-dashed border-gold bg-gold/20"
+              />
               Фишка
             </Link>
 
-            <nav className="flex gap-6 text-sm text-muted">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="transition-colors hover:text-ink"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+            {/* usePathname внутри — на всякий случай за границей Suspense */}
+            <Suspense fallback={<NavLinksFallback />}>
+              <NavLinks />
+            </Suspense>
 
-            {/* Пока мок. Позже баланс придёт из данных игрока. */}
-            <div className="ml-auto rounded-full border border-gold/40 bg-surface px-4 py-1.5 text-sm">
-              <span className="text-muted">Баланс: </span>
-              <span className="font-semibold text-gold">1 000 фишек</span>
-            </div>
+            <Suspense
+              fallback={
+                <div className="ml-auto h-8 w-40 animate-pulse rounded-full bg-surface" />
+              }
+            >
+              <HeaderBalance />
+            </Suspense>
           </div>
         </header>
 
@@ -65,8 +65,14 @@ export default function RootLayout({
           {children}
         </main>
 
-        <footer className="border-t border-line py-6 text-center text-xs text-muted">
-          Виртуальная валюта. Никаких реальных денег, только учебный проект.
+        <footer className="border-t border-line py-8">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-muted sm:flex-row">
+            <p>
+              <span className="font-display font-bold text-gold">Фишка</span> ·
+              казино на виртуальной валюте
+            </p>
+            <p>Никаких реальных денег — только фишки и учебный проект.</p>
+          </div>
         </footer>
       </body>
     </html>

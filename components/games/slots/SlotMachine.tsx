@@ -1,27 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { SlotVariant, SlotSymbol } from "@/lib/slot-variants";
+import { pickSymbol } from "@/lib/slots";
+import { formatChips } from "@/lib/format";
+import { spinSlots, type SlotsResult } from "@/app/_actions/slots";
+import { Chip } from "@/components/ui/Chip";
+import { buttonClass } from "@/components/ui/button";
 
-// Редкие символы весят меньше — выпадают реже. Индекс веса соответствует
-// индексу символа в variant.symbols (0 — самый частый, последний — джекпот).
-const WEIGHTS = [4, 3, 2, 1];
+// Для мигания барабанов во время прокрута. На итог это не влияет —
+// его считает сервер, — поэтому здесь достаточно Math.random.
+const flickerRandomInt = (max: number) => Math.floor(Math.random() * max);
 
-function pickSymbol(symbols: SlotSymbol[]) {
-  const weights = WEIGHTS.slice(0, symbols.length);
-  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
-  let roll = Math.random() * totalWeight;
-
-  for (let i = 0; i < symbols.length; i++) {
-    roll -= weights[i];
-    if (roll <= 0) return symbols[i];
-  }
-  return symbols[symbols.length - 1];
-}
-
-function randomGrid(variant: SlotVariant): SlotSymbol[][] {
-  return Array.from({ length: variant.rows }, () =>
-    Array.from({ length: variant.columns }, () => pickSymbol(variant.symbols))
+// Стартовая сетка без случайности: компонент сначала рендерится на сервере,
+// потом «оживает» в браузере, и обе версии обязаны совпасть (гидрация).
+// Math.random() при старте дал бы две разные сетки и ошибку гидрации.
+function initialGrid(variant: SlotVariant): SlotSymbol[][] {
+  return Array.from({ length: variant.rows }, (_, row) =>
+    Array.from(
+      { length: variant.columns },
+      (_, col) => variant.symbols[(row + col) % variant.symbols.length]
+    )
   );
 }
 
@@ -34,27 +34,38 @@ function getChipOptions(minBet: number, maxBet: number) {
   return options.length > 0 ? options : [minBet, maxBet];
 }
 
-const START_BALANCE = 1000;
 const TICK_MS = 80; // как часто "мигают" символы во время прокрута
-const BASE_SPIN_MS = 500; // время прокрута первого (левого) барабана
+const BASE_SPIN_MS = 500; // через сколько после ответа сервера встаёт первый барабан
 const COLUMN_STAGGER_MS = 220; // насколько позже останавливается каждый следующий барабан
 
 type Props = {
   variant: SlotVariant;
+  initialBalance: number | null; // null — игрок не вошёл
 };
 
-export function SlotMachine({ variant }: Props) {
-  const [balance, setBalance] = useState(START_BALANCE);
+export function SlotMachine({ variant, initialBalance }: Props) {
+  const [balance, setBalance] = useState(initialBalance);
   const [bet, setBet] = useState(variant.minBet);
-  const [grid, setGrid] = useState<SlotSymbol[][]>(() => randomGrid(variant));
+  const [grid, setGrid] = useState<SlotSymbol[][]>(() => initialGrid(variant));
   const [lockedColumns, setLockedColumns] = useState<boolean[]>(() =>
     Array(variant.columns).fill(true)
   );
   const [spinning, setSpinning] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; win: boolean } | null>(
+    null
+  );
+  // Ряды, которые сыграли в последнем спине, — их подсвечиваем.
+  const [winningRows, setWinningRows] = useState<number[]>([]);
+  // Был ли хоть один спин: анимация «остановки» барабана нужна только после него.
+  const [spunOnce, setSpunOnce] = useState(false);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chips = getChipOptions(variant.minBet, variant.maxBet);
+
+  function stopTicking() {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = null;
+  }
 
   // На случай ухода со страницы посреди анимации.
   useEffect(() => {
@@ -63,17 +74,56 @@ export function SlotMachine({ variant }: Props) {
     };
   }, []);
 
-  function spin() {
-    if (spinning || balance < bet) return;
-
-    // Итог решаем сразу, в начале прокрута — анимация только его показывает.
-    const finalGrid = randomGrid(variant);
-    const startedAt = Date.now();
+  async function spin() {
+    if (spinning || balance === null) return;
+    if (balance < bet) {
+      setMessage({ text: "Недостаточно фишек", win: false });
+      return;
+    }
 
     setSpinning(true);
+    setSpunOnce(true);
     setMessage(null);
-    setBalance((b) => b - bet);
+    setWinningRows([]);
+    setBalance(balance - bet); // ставка списывается сразу, как в настоящем автомате
     setLockedColumns(Array(variant.columns).fill(false));
+
+    // 1. Пока сервер считает итог, все барабаны мигают.
+    intervalRef.current = setInterval(() => {
+      setGrid((current) =>
+        current.map((row) =>
+          row.map(() => pickSymbol(variant.symbols, flickerRandomInt))
+        )
+      );
+    }, TICK_MS);
+
+    // 2. Сервер проверяет ставку, крутит барабаны и меняет баланс в кошельке.
+    let result: SlotsResult | null = null;
+    try {
+      result = await spinSlots(variant.id, bet);
+    } catch {
+      result = null;
+    }
+
+    if (!result || !result.ok || !result.grid) {
+      // Ставка не прошла: останавливаемся и возвращаем баланс как был.
+      stopTicking();
+      setLockedColumns(Array(variant.columns).fill(true));
+      setBalance(result?.balance ?? balance);
+      setMessage({
+        text: result?.message ?? "Нет связи с сервером. Попробуй ещё раз.",
+        win: false,
+      });
+      setSpinning(false);
+      return;
+    }
+
+    // 3. Итог известен: останавливаем барабаны по очереди слева направо.
+    // const — чтобы внутри таймера TypeScript точно знал, что итог не null.
+    const final = result;
+    const finalGrid = result.grid;
+    stopTicking();
+    const startedAt = Date.now();
 
     intervalRef.current = setInterval(() => {
       const elapsed = Date.now() - startedAt;
@@ -86,46 +136,51 @@ export function SlotMachine({ variant }: Props) {
 
       setGrid((current) =>
         current.map((row, rowIndex) =>
-          row.map((cell, colIndex) =>
+          row.map((_, colIndex) =>
             newLocked[colIndex]
               ? finalGrid[rowIndex][colIndex]
-              : pickSymbol(variant.symbols)
+              : pickSymbol(variant.symbols, flickerRandomInt)
           )
         )
       );
 
       if (newLocked.every(Boolean)) {
-        if (intervalRef.current) clearInterval(intervalRef.current);
-        intervalRef.current = null;
-
-        let totalPrize = 0;
-        for (const row of finalGrid) {
-          const lineWins = row.every((s) => s.icon === row[0].icon);
-          if (lineWins) totalPrize += bet * row[0].multiplier;
-        }
-
-        if (totalPrize > 0) {
-          setBalance((b) => b + totalPrize);
-          setMessage(`Выигрыш! +${totalPrize} фишек`);
-        } else {
-          setMessage("Не повезло. Попробуй ещё раз.");
-        }
-
+        stopTicking();
+        // Выигрышная линия — ряд из одинаковых символов.
+        setWinningRows(
+          finalGrid
+            .map((row, index) => (row.every((s) => s.icon === row[0].icon) ? index : -1))
+            .filter((index) => index >= 0)
+        );
+        setBalance(final.balance);
+        setMessage({ text: final.message, win: final.payout > 0 });
         setSpinning(false);
       }
     }, TICK_MS);
   }
 
   return (
-    <div className="rounded-card border border-line bg-surface p-6 md:p-8">
+    // Корпус автомата: тёмный металл с золотой окантовкой
+    <div className="mx-auto max-w-2xl rounded-[2rem] border-2 border-gold/40 bg-gradient-to-b from-surface-2 via-surface to-bg p-5 shadow-[0_30px_60px_-20px_rgb(0_0_0_/_0.8),inset_0_1px_0_rgb(255_255_255_/_0.06)] md:p-8">
+      {/* «Гирлянда» лампочек сверху, как на настоящем автомате */}
+      <div aria-hidden className="mb-5 flex justify-center gap-2.5">
+        {Array.from({ length: 14 }, (_, i) => (
+          <span
+            key={i}
+            className={`h-2 w-2 rounded-full bg-gold ${spinning ? "animate-pulse" : "opacity-60"}`}
+            style={{ animationDelay: `${(i % 2) * 0.5}s` }}
+          />
+        ))}
+      </div>
+
       {/* Табло баланса/ставки */}
-      <div className="mb-6 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-6 py-4">
+      <div className="mb-6 flex items-center justify-between rounded-xl border border-line bg-black/40 px-6 py-4">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted">
             Баланс
           </p>
           <p className="font-display text-2xl font-bold text-gold">
-            {balance}
+            {balance === null ? "—" : formatChips(balance)}
           </p>
         </div>
         <div className="text-right">
@@ -136,66 +191,79 @@ export function SlotMachine({ variant }: Props) {
         </div>
       </div>
 
-      {/* Сетка барабанов. Столбец мигает случайными символами, пока не
-          "остановился" — это и есть анимация прокрута. */}
-      <div
-        className="mx-auto grid w-fit gap-1.5 md:gap-2"
-        style={{
-          gridTemplateColumns: `repeat(${variant.columns}, minmax(0, 1fr))`,
-        }}
-      >
-        {grid.flatMap((row, rowIndex) =>
-          row.map((symbol, colIndex) => (
-            <div
-              key={`${rowIndex}-${colIndex}`}
-              className={`flex h-12 w-12 items-center justify-center rounded-lg border text-xl transition-transform md:h-14 md:w-14 md:text-2xl ${
-                spinning && !lockedColumns[colIndex]
-                  ? "scale-95 animate-pulse border-gold/40 bg-bg"
-                  : "border-line bg-bg"
-              }`}
-            >
-              {symbol.icon}
-            </div>
-          ))
+      {/* Окно с барабанами. Столбец размыт и мелькает, пока не остановился —
+          это и есть анимация прокрута. */}
+      <div className="mx-auto w-fit rounded-2xl bg-black/70 p-3 shadow-inner ring-2 ring-gold/30">
+        <div
+          className="grid gap-1.5 md:gap-2"
+          style={{
+            gridTemplateColumns: `repeat(${variant.columns}, minmax(0, 1fr))`,
+          }}
+        >
+          {grid.flatMap((row, rowIndex) =>
+            row.map((symbol, colIndex) => {
+              const rolling = spinning && !lockedColumns[colIndex];
+              const winning = !spinning && winningRows.includes(rowIndex);
+
+              return (
+                <div
+                  key={`${rowIndex}-${colIndex}`}
+                  className={`flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-b from-white to-neutral-300 text-xl shadow-[inset_0_-3px_6px_rgb(0_0_0_/_0.2)] md:h-16 md:w-16 md:text-3xl ${
+                    rolling
+                      ? "-translate-y-0.5 opacity-80 blur-[1.5px]"
+                      : spunOnce
+                        ? "animate-dice-land"
+                        : ""
+                  } ${winning ? "animate-win-glow ring-2 ring-gold" : ""}`}
+                >
+                  {symbol.icon}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      <div className="mt-6 flex min-h-7 items-center justify-center">
+        {message && (
+          <p
+            className={`text-center font-semibold ${
+              message.win ? "animate-win-pop text-lg text-win" : "text-loss"
+            }`}
+          >
+            {message.text}
+          </p>
         )}
       </div>
 
-      {message && (
-        <p
-          className={`mt-6 text-center font-semibold ${
-            message.startsWith("Выигрыш") ? "text-win" : "text-loss"
-          }`}
-        >
-          {message}
-        </p>
-      )}
-
       {/* Фишки для выбора ставки */}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         {chips.map((value) => (
-          <button
+          <Chip
             key={value}
-            onClick={() => setBet(value)}
+            value={value}
+            selected={value === bet}
             disabled={spinning}
-            className={`flex h-12 w-12 items-center justify-center rounded-full border-2 text-xs font-semibold transition-colors disabled:opacity-30 ${
-              value === bet
-                ? "border-gold bg-gold/20 text-gold"
-                : "border-gold/40 bg-surface-2 text-gold/80 hover:bg-gold/10"
-            }`}
-          >
-            {value}
-          </button>
+            onClick={() => setBet(value)}
+          />
         ))}
       </div>
 
       <div className="mt-6 flex justify-center">
-        <button
-          onClick={spin}
-          disabled={spinning || balance < bet}
-          className="rounded-full bg-gold px-12 py-4 font-display text-lg font-bold text-bg transition-colors hover:bg-gold-strong disabled:opacity-50"
-        >
-          {spinning ? "Крутим..." : "Крутить"}
-        </button>
+        {balance === null ? (
+          <Link href="/login" className={buttonClass({ size: "lg" })}>
+            Войти, чтобы играть
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={spin}
+            disabled={spinning || balance < bet}
+            className={buttonClass({ size: "lg", className: "min-w-48" })}
+          >
+            {spinning ? "Крутим..." : "Крутить"}
+          </button>
+        )}
       </div>
     </div>
   );

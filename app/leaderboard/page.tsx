@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import LeaderboardTable from "@/components/leaderboard/LeaderboardTable";
+
+export const metadata: Metadata = {
+  title: "Рейтинг",
+  description: "Рейтинг игроков по балансу фишек.",
+};
 
 export default function LeaderboardPage() {
   return (
