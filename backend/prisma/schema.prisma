@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id   String @id @default(uuid()) @db.Uuid
+  name String
+  wallet Wallet?
+  bets Bet[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id           String @id @default(uuid()) @db.Uuid
+  userId       String @unique @db.Uuid
+  balanceCents Int    @default(0)
+  user         User   @relation(fields: [userId], references: [id])
+  entries WalletEntry[]
+
+  @@map("wallets")
+}
+
+model Bet {
+  id           String @id @default(uuid()) @db.Uuid
+  userId       String @db.Uuid
+  amountCents Int
+  createdAt         DateTime @default(now())
+  user         User   @relation(fields: [userId], references: [id])
+  walletEntry WalletEntry?
+
+  idempotencyKey String? @db.Uuid
+
+  @@unique([userId, idempotencyKey])
+
+  @@map("bets")
+}
+
+model WalletEntry {
+  id                String   @id @default(uuid()) @db.Uuid
+  walletId          String   @db.Uuid
+  betId             String   @unique @db.Uuid
+  amountCents       Int
+  balanceAfterCents Int
+  createdAt         DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id])
+  bet    Bet    @relation(fields: [betId], references: [id])
+
+  @@map("wallet_entries")
+}

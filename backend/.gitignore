@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+*.log
+
+/src/generated/prisma
+
+/.agents/
+/.cursor/
+/.windsurf/
+/skills-lock.json
+/.claude/
