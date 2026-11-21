@@ -1,30 +1,26 @@
 import "reflect-metadata";
 import "dotenv/config";
-import { HttpAdapterHost, NestFactory } from "@nestjs/core";
-import { AppModule } from "./app.module.js";
-import { ValidationPipe } from "@nestjs/common";
-import { HttpExceptionFilter } from "./common/filters/http-exception.filter.js";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { createApp } from "./create-app.js";
 
 async function bootstrap() {
   const port = Number(process.env.PORT ?? 3001);
-
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("PORT must be an integer between 1 and 65535");
   }
 
-  const app = await NestFactory.create(AppModule);
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
+  const app = await createApp();
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle("Fishka API")
+    .setVersion("0.1.0")
+    .addBearerAuth()
+    .build();
+
+  SwaggerModule.setup("docs", app, () =>
+    SwaggerModule.createDocument(app, swaggerConfig),
   );
-  app.use((_req: unknown, _res: unknown, next: () => void) => {
-    console.log("Middleware: request received");
-    next();
-  });
-  app.useGlobalFilters(new HttpExceptionFilter(app.get(HttpAdapterHost)));
+
   await app.listen(port, "127.0.0.1");
 }
 
