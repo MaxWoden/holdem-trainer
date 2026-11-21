@@ -6,11 +6,13 @@ import {JwtModule} from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { JwtStrategy } from './jwt.strategy.js';
+import { ThrottlerModule, type ThrottlerModuleOptions } from '@nestjs/throttler';
 
 @Module({
   imports: [
   PrismaModule,
   PassportModule,
+  ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 5 }] }),
   JwtModule.registerAsync({
     useFactory: () => {
       const secret = process.env.JWT_SECRET;

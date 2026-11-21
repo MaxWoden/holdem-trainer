@@ -2,7 +2,6 @@ import "reflect-metadata";
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "@jest/globals";
 import type { INestApplication } from "@nestjs/common";
-import { createApp } from "../src/create-app.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { deleteTestPlayer, getTestDatabaseUrl } from "./support/test-database.js";
 
@@ -18,6 +17,9 @@ beforeAll(async () => {
   process.env.DATABASE_URL = getTestDatabaseUrl();
   process.env.JWT_SECRET = randomBytes(32).toString("hex");
 
+  // Load Nest before Jest evaluates the CommonJS Throttler dependency.
+  await import("@nestjs/core");
+  const { createApp } = await import("../src/create-app.js");
   app = await createApp({ logger: false, abortOnError: false });
   prisma = app.get(PrismaService);
   await app.listen(0, "127.0.0.1");
