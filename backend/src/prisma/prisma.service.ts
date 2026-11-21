@@ -11,6 +11,6 @@ export class PrismaService extends PrismaClient {
       throw new Error('DATABASE_URL is missing');
     }
 
-    super({ adapter: new PrismaPg({ connectionString }) });
+    super({ adapter: new PrismaPg({ connectionString }), omit: { user: { passwordHash: true } } });
   }
 }

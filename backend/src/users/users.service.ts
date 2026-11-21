@@ -11,7 +11,10 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, name: true },
+    });
 
     if (!user) {
       throw new NotFoundException();
@@ -28,7 +31,10 @@ export class UsersService {
     try {
       return await this.prisma.user.update({ where: { id }, data: { name } });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2025"
+      ) {
         throw new NotFoundException();
       }
       throw error;

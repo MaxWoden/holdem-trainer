@@ -2,9 +2,10 @@ import { Module } from "@nestjs/common";
 import { WalletsController } from "./wallets.controller.js";
 import { WalletsService } from "./wallets.service.js";
 import { PrismaModule } from "../prisma/prisma.module.js";
+import { AuthModule } from "../auth/auth.module.js";
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, AuthModule],
   controllers: [WalletsController],
   providers: [WalletsService],
   exports: [WalletsService],
