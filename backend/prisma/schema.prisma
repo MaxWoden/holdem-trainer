@@ -19,6 +19,7 @@ model User {
   name String
   wallet Wallet?
   bets Bet[]
+  role UserRole @default(PLAYER)
 
   @@map("users")
 }
@@ -60,4 +61,10 @@ model WalletEntry {
   bet    Bet    @relation(fields: [betId], references: [id])
 
   @@map("wallet_entries")
+}
+
+enum UserRole {
+  PLAYER
+  MANAGER
+  ADMIN
 }

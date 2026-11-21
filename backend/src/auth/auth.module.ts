@@ -7,6 +7,7 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { JwtStrategy } from './jwt.strategy.js';
 import { ThrottlerModule, type ThrottlerModuleOptions } from '@nestjs/throttler';
+import { RolesGuard } from './roles.guard.js';
 
 @Module({
   imports: [
@@ -26,7 +27,7 @@ import { ThrottlerModule, type ThrottlerModuleOptions } from '@nestjs/throttler'
   }),
 ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard],
+  providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard],
   exports: [JwtAuthGuard]
 })
 export class AuthModule {}
