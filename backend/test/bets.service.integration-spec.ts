@@ -5,6 +5,7 @@ import { BadRequestException } from "@nestjs/common";
 import { BetsService } from "../src/bets/bets.service.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import { WalletsService } from "../src/wallets/wallets.service.js";
+import { WinsService } from "../src/wins/wins.service.js";
 import { deleteTestPlayer, getTestDatabaseUrl } from "./support/test-database.js";
 
 const email = `integration-${randomUUID()}@example.com`;
@@ -14,7 +15,7 @@ let betsService: BetsService;
 beforeAll(() => {
   process.env.DATABASE_URL = getTestDatabaseUrl();
   prisma = new PrismaService();
-  betsService = new BetsService(new WalletsService(prisma), prisma);
+  betsService = new BetsService(new WalletsService(prisma), prisma, new WinsService(prisma));
 });
 
 afterAll(async () => {

@@ -77,9 +77,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <Suspense fallback={<div className="h-12 rounded-full border border-line bg-surface" />}>
-        <WinsTicker />
-      </Suspense>
+      <WinsTicker />
 
       <section className="space-y-6">
         <div className="flex items-end justify-between gap-4">

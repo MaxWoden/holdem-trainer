@@ -1,18 +1,19 @@
 import { redirect } from "next/navigation";
-import { logout } from "@/app/_actions/auth";
-import { getCurrentUser } from "@/lib/auth";
-import { getBalance } from "@/lib/wallet";
+import { LogoutForm } from "@/components/auth/LogoutForm";
+import { SessionRecovery } from "@/components/auth/SessionRecovery";
+import { getCurrentUser, hasRefreshSession } from "@/lib/auth";
+import { getCurrentBalance } from "@/lib/wallet";
 import { formatChips } from "@/lib/format";
-import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export async function ProfileCard() {
   const user = await getCurrentUser();
+  if (!user) {
+    if (await hasRefreshSession()) return <SessionRecovery />;
 
-  // Настоящая проверка: proxy пропустит любую куку, даже session=999,
-  // а здесь убеждаемся, что такой пользователь действительно есть.
-  if (!user) redirect("/login");
+    redirect("/login");
+  }
 
-  const balance = await getBalance(user.id);
+  const balance = await getCurrentBalance();
 
   return (
     <div className="max-w-md space-y-6 rounded-card border border-line bg-surface p-6">
@@ -23,19 +24,17 @@ export async function ProfileCard() {
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Email</dt>
-          <dd>{user.email}</dd>
+          <dd>{user.email ?? "—"}</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Баланс</dt>
           <dd className="font-semibold text-gold">
-            {formatChips(balance)} фишек
+            {balance === undefined ? "Недоступен" : `${formatChips(balance)} фишек`}
           </dd>
         </div>
       </dl>
 
-      <form action={logout}>
-        <SubmitButton pendingText="Выходим...">Выйти</SubmitButton>
-      </form>
+      <LogoutForm />
     </div>
   );
 }

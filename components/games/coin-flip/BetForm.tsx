@@ -6,6 +6,7 @@ import { COIN_MULTIPLIER, SIDE_LABELS, type CoinSide } from "@/lib/coin-flip";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { prefersReducedMotion, wait } from "@/lib/motion";
 import { FLIP_MS } from "./Coin";
+import { useRoundKey } from "@/lib/use-round-key";
 
 const initialState: CoinFlipResult = {
   ok: false,
@@ -38,6 +39,7 @@ export function BetForm({
   // а выбор стороны и ставку хочется сохранить между бросками.
   const [side, setSide] = useState<CoinSide>("heads");
   const [amount, setAmount] = useState(String(minBet));
+  const roundKey = useRoundKey();
 
   const [state, formAction] = useActionState(
     async (prevState: CoinFlipResult, formData: FormData) => {
@@ -48,7 +50,10 @@ export function BetForm({
       });
 
       // 2. Сервер проверяет вход и ставку и бросает монету.
+      const key = roundKey.keyFor([formData.get("slug"), formData.get("amount"), formData.get("side")]);
+      formData.set("idempotencyKey", key);
       const result = await flipCoin(prevState, formData);
+      if (!result.retryable) roundKey.finish(key);
 
       if (result.ok && result.result) {
         // 3. Сервер решил, какой стороной ляжет монета, — запускаем переворот.

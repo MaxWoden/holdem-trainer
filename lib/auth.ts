@@ -1,22 +1,29 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { getUserById, type PublicUser } from "@/lib/users";
+import { REFRESH_TOKEN_COOKIE } from "@/lib/auth-cookies";
+import { z } from "zod";
+import { authenticatedNestFetch } from "@/lib/nest-api";
 
-export const SESSION_COOKIE = "session";
+const currentUserSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  email: z.string().nullable(),
+  role: z.enum(["PLAYER", "MANAGER", "ADMIN"]),
+});
 
-export const sessionCookieOptions = {
-  httpOnly: true,
-  // На http://localhost часть браузеров не сохраняет secure-куки, поэтому только в проде.
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  maxAge: 60 * 60 * 24 * 7, // неделя, в секундах
-};
+export async function hasRefreshSession() {
+  return (await cookies()).has(REFRESH_TOKEN_COOKIE);
+}
 
-// Единственное место, где по куке определяется текущий пользователь.
-// Им пользуются страницы и КАЖДЫЙ Server Action: proxy проверяет только
-// наличие куки, а настоящая проверка — здесь.
-export async function getCurrentUser(): Promise<PublicUser | undefined> {
-  const userId = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!userId) return undefined;
-  return getUserById(userId);
+export async function getCurrentUser() {
+  const response = await authenticatedNestFetch("/auth/me");
+  if (!response || response.status === 401) {
+    return undefined;
+  }
+
+  if (!response.ok) {
+    throw new Error("Не удалось загрузить профиль");
+  }
+
+  return currentUserSchema.parse(await response.json());
 }

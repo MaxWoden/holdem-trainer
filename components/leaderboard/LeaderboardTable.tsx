@@ -4,11 +4,11 @@ import { formatChips } from "@/lib/format";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-// Балансы меняются после каждой ставки, поэтому таблица считается на каждый
-// запрос. Чтение куки (getCurrentUser) само делает компонент динамическим:
-// без него Next собрал бы таблицу один раз при сборке со стартовыми балансами.
 export default async function LeaderboardTable() {
   const [entries, me] = await Promise.all([getLeaderboard(), getCurrentUser()]);
+
+  if (!entries) return <p className="text-muted">Не удалось загрузить рейтинг.</p>;
+  if (entries.length === 0) return <p className="text-muted">В рейтинге пока нет игроков.</p>;
 
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface">
@@ -47,7 +47,7 @@ export default async function LeaderboardTable() {
                   )}
                 </td>
                 <td className="px-6 py-4 text-right font-semibold text-gold">
-                  {formatChips(entry.balance)}
+                  {formatChips(entry.balanceCents)}
                   <span className="ml-1 text-xs font-normal text-muted">
                     фишек
                   </span>

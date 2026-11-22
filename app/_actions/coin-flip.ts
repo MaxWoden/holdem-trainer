@@ -1,45 +1,29 @@
 "use server";
 
-import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { refresh } from "next/cache";
 import { getGameBySlug } from "@/lib/games";
-import { getCurrentUser } from "@/lib/auth";
 import { amountSchemaFor, slugSchema } from "@/lib/schemas";
-import { getBalance, settleBet } from "@/lib/wallet";
-import { recordWin } from "@/lib/feed";
+import { playRound } from "@/lib/game-play-api";
 import { formatChips } from "@/lib/format";
 import type { GameResultBase } from "@/lib/game-types";
-import { COIN_MULTIPLIER, SIDE_LABELS, type CoinSide } from "@/lib/coin-flip";
+import { SIDE_LABELS, type CoinSide } from "@/lib/coin-flip";
 
 export type CoinFlipResult = GameResultBase & {
   amount: number;
-  side: CoinSide | null; // на что поставил игрок
-  result: CoinSide | null; // что выпало
+  side: CoinSide | null;
+  result: CoinSide | null;
 };
 
-const sideSchema = z.enum(["heads", "tails"], {
-  error: "Выбери сторону монеты",
-});
+const sideSchema = z.enum(["heads", "tails"], { error: "Выбери сторону монеты" });
 
 export async function flipCoin(
-  prevState: CoinFlipResult,
+  _previousState: CoinFlipResult,
   formData: FormData,
 ): Promise<CoinFlipResult> {
-  const fail = (message: string): CoinFlipResult => ({
-    ok: false,
-    message,
-    amount: 0,
-    side: null,
-    result: null,
-    payout: 0,
-    balance: null,
+  const fail = (message: string, retryable = false): CoinFlipResult => ({
+    ok: false, message, retryable, amount: 0, side: null, result: null, payout: 0, balance: null,
   });
-
-  // Server Action — публичный POST-эндпоинт, proxy его не защищает.
-  // Поэтому вход проверяем внутри каждого экшена.
-  const user = await getCurrentUser();
-  if (!user) return fail("Войди, чтобы делать ставки");
 
   const slug = slugSchema.safeParse(formData.get("slug"));
   if (!slug.success) return fail("Некорректный запрос");
@@ -53,36 +37,26 @@ export async function flipCoin(
   const side = sideSchema.safeParse(formData.get("side"));
   if (!side.success) return fail(side.error.issues[0].message);
 
-  if (amount.data > (await getBalance(user.id))) {
-    return fail("Недостаточно фишек");
-  }
+  const play = await playRound(
+    { game: "coin-flip", amountCents: amount.data, side: side.data },
+    formData.get("idempotencyKey"),
+  );
+  if (!play.ok) return fail(play.message, play.retryable);
 
-  // Бросок ТОЛЬКО на сервере. randomInt(0, 2) даёт 0 или 1.
-  const result: CoinSide = randomInt(0, 2) === 0 ? "heads" : "tails";
-  const payout = side.data === result ? amount.data * COIN_MULTIPLIER : 0;
+  const { outcome, amountCents, payoutCents, balanceCents } = play.round;
+  if (outcome.game !== "coin-flip") return fail("Некорректный результат ставки", true);
 
-  // Списать ставку и начислить выигрыш одной операцией.
-  const settled = await settleBet(user.id, amount.data, payout);
-  if (!settled.ok) return fail("Недостаточно фишек");
-
-  // Выигрыш попадает в ленту на главной.
-  if (payout > 0) {
-    await recordWin({ userName: user.name, gameTitle: game.title, payout });
-  }
-
-  // Перерисовать текущую страницу: шапка покажет новый баланс.
   refresh();
 
   return {
     ok: true,
-    message:
-      payout > 0
-        ? `${SIDE_LABELS[result]}! Выигрыш ${formatChips(payout)} фишек`
-        : `${SIDE_LABELS[result]}. Ставка ${formatChips(amount.data)} не сыграла`,
-    amount: amount.data,
-    side: side.data,
-    result,
-    payout,
-    balance: settled.balance,
+    message: payoutCents > 0
+      ? `${SIDE_LABELS[outcome.result]}! Выигрыш ${formatChips(payoutCents)} фишек`
+      : `${SIDE_LABELS[outcome.result]}. Ставка ${formatChips(amountCents)} не сыграла`,
+    amount: amountCents,
+    side: outcome.side,
+    result: outcome.result,
+    payout: payoutCents,
+    balance: balanceCents,
   };
 }

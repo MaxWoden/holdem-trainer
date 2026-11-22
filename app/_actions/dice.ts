@@ -1,14 +1,10 @@
 "use server";
 
-import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { refresh } from "next/cache";
 import { getGameBySlug } from "@/lib/games";
-import { getCurrentUser } from "@/lib/auth";
 import { amountSchemaFor, slugSchema } from "@/lib/schemas";
-import { getPayout } from "@/lib/dice";
-import { getBalance, settleBet } from "@/lib/wallet";
-import { recordWin } from "@/lib/feed";
+import { playRound } from "@/lib/game-play-api";
 import { formatChips } from "@/lib/format";
 import type { GameResultBase } from "@/lib/game-types";
 
@@ -16,30 +12,17 @@ export type DiceResult = GameResultBase & {
   dice: [number, number] | null;
 };
 
-const diceBetSchema = z.enum(["even", "odd", "sum"], {
-  error: "Выбери, на что ставишь",
-});
-
-const diceTargetSchema = z.coerce
-  .number({ error: "Выбери сумму" })
-  .int()
-  .min(2, "Сумма от 2 до 12")
-  .max(12, "Сумма от 2 до 12");
+const diceBetSchema = z.enum(["even", "odd", "sum"], { error: "Выбери, на что ставишь" });
+const diceTargetSchema = z.coerce.number({ error: "Выбери сумму" })
+  .int().min(2, "Сумма от 2 до 12").max(12, "Сумма от 2 до 12");
 
 export async function rollDice(
-  prevState: DiceResult,
+  _previousState: DiceResult,
   formData: FormData,
 ): Promise<DiceResult> {
-  const fail = (message: string): DiceResult => ({
-    ok: false,
-    message,
-    dice: null,
-    payout: 0,
-    balance: null,
+  const fail = (message: string, retryable = false): DiceResult => ({
+    ok: false, message, retryable, dice: null, payout: 0, balance: null,
   });
-
-  const user = await getCurrentUser();
-  if (!user) return fail("Войди, чтобы играть");
 
   const slug = slugSchema.safeParse(formData.get("slug"));
   if (!slug.success) return fail("Некорректный запрос");
@@ -53,44 +36,32 @@ export async function rollDice(
   const bet = diceBetSchema.safeParse(formData.get("bet"));
   if (!bet.success) return fail(bet.error.issues[0].message);
 
-  // Сумма нужна только для ставки на точную сумму.
-  let target: number | null = null;
+  let target: number | undefined;
   if (bet.data === "sum") {
     const parsedTarget = diceTargetSchema.safeParse(formData.get("target"));
     if (!parsedTarget.success) return fail(parsedTarget.error.issues[0].message);
     target = parsedTarget.data;
   }
 
-  if (amount.data > (await getBalance(user.id))) {
-    return fail("Недостаточно фишек");
-  }
+  const play = await playRound(
+    { game: "dice", amountCents: amount.data, bet: bet.data, target },
+    formData.get("idempotencyKey"),
+  );
+  if (!play.ok) return fail(play.message, play.retryable);
 
-  // Бросок ТОЛЬКО на сервере: результат из браузера можно было бы подделать.
-  // randomInt(1, 7) даёт число от 1 до 6 (верхняя граница не входит).
-  const dice: [number, number] = [randomInt(1, 7), randomInt(1, 7)];
-  const sum = dice[0] + dice[1];
-  const payout = getPayout(bet.data, target, dice, amount.data);
+  const { outcome, amountCents, payoutCents, balanceCents } = play.round;
+  if (outcome.game !== "dice") return fail("Некорректный результат ставки", true);
 
-  // Списать ставку и начислить выигрыш одной операцией.
-  const settled = await settleBet(user.id, amount.data, payout);
-  if (!settled.ok) return fail("Недостаточно фишек");
-
-  // Выигрыш попадает в ленту на главной.
-  if (payout > 0) {
-    await recordWin({ userName: user.name, gameTitle: game.title, payout });
-  }
-
-  // Перерисовать текущую страницу: шапка покажет новый баланс.
+  const sum = outcome.dice[0] + outcome.dice[1];
   refresh();
 
   return {
     ok: true,
-    message:
-      payout > 0
-        ? `Выпало ${sum}. Выигрыш ${formatChips(payout)} фишек!`
-        : `Выпало ${sum}. Ставка ${formatChips(amount.data)} не сыграла.`,
-    dice,
-    payout,
-    balance: settled.balance,
+    message: payoutCents > 0
+      ? `Выпало ${sum}. Выигрыш ${formatChips(payoutCents)} фишек!`
+      : `Выпало ${sum}. Ставка ${formatChips(amountCents)} не сыграла.`,
+    dice: outcome.dice,
+    payout: payoutCents,
+    balance: balanceCents,
   };
 }

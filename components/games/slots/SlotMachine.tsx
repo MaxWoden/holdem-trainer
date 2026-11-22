@@ -6,6 +6,7 @@ import type { SlotVariant, SlotSymbol } from "@/lib/slot-variants";
 import { pickSymbol } from "@/lib/slots";
 import { formatChips } from "@/lib/format";
 import { spinSlots, type SlotsResult } from "@/app/_actions/slots";
+import { useRoundKey } from "@/lib/use-round-key";
 import { Chip } from "@/components/ui/Chip";
 import { buttonClass } from "@/components/ui/button";
 
@@ -51,6 +52,7 @@ export function SlotMachine({ variant, initialBalance }: Props) {
     Array(variant.columns).fill(true)
   );
   const [spinning, setSpinning] = useState(false);
+  const roundKey = useRoundKey();
   const [message, setMessage] = useState<{ text: string; win: boolean } | null>(
     null
   );
@@ -98,9 +100,11 @@ export function SlotMachine({ variant, initialBalance }: Props) {
     }, TICK_MS);
 
     // 2. Сервер проверяет ставку, крутит барабаны и меняет баланс в кошельке.
+    const key = roundKey.keyFor([variant.id, bet]);
     let result: SlotsResult | null = null;
     try {
-      result = await spinSlots(variant.id, bet);
+      result = await spinSlots(variant.id, bet, key);
+      if (!result.retryable) roundKey.finish(key);
     } catch {
       result = null;
     }

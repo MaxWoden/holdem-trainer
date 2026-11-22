@@ -1,5 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
-import { getBalance } from "@/lib/wallet";
+import { getCurrentBalance } from "@/lib/wallet";
 import { RouletteGame } from "./RouletteGame";
 
 // Серверная обёртка: достаёт стартовый баланс игрока и передаёт его
@@ -13,11 +12,11 @@ export async function RouletteTable({
   minBet: number;
   maxBet: number;
 }) {
-  const user = await getCurrentUser();
-  const balance = user ? await getBalance(user.id) : null;
+  const balance = (await getCurrentBalance()) ?? null;
 
   return (
     <RouletteGame
+      key={`${slug}:${balance !== null}`}
       slug={slug}
       minBet={minBet}
       maxBet={maxBet}

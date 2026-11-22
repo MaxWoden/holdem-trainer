@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
-import { getBalance } from "@/lib/wallet";
+import { getCurrentUser, hasRefreshSession } from "@/lib/auth";
+import { SessionRecovery } from "@/components/auth/SessionRecovery";
+import { getCurrentBalance } from "@/lib/wallet";
 import { formatChips } from "@/lib/format";
 
 // Баланс зависит от куки конкретного запроса, поэтому в layout он стоит
@@ -10,6 +11,8 @@ export async function HeaderBalance() {
   const user = await getCurrentUser();
 
   if (!user) {
+    if (await hasRefreshSession()) return <SessionRecovery compact />;
+
     return (
       <Link
         href="/login"
@@ -20,7 +23,7 @@ export async function HeaderBalance() {
     );
   }
 
-  const balance = await getBalance(user.id);
+  const balance = await getCurrentBalance();
 
   return (
     <Link
@@ -28,7 +31,9 @@ export async function HeaderBalance() {
       className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-gold/40 bg-surface px-4 py-1.5 text-sm transition-colors hover:border-gold"
     >
       <span className="hidden text-muted sm:inline">{user.name}</span>
-      <span className="font-semibold text-gold">{formatChips(balance)} фишек</span>
+      <span className="font-semibold text-gold">
+        {balance === undefined ? "Баланс недоступен" : `${formatChips(balance)} фишек`}
+      </span>
     </Link>
   );
 }

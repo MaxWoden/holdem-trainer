@@ -3,6 +3,7 @@
 export type GameResultBase = {
   ok: boolean; // true — раунд состоялся (выигрыш или проигрыш), false — ошибка
   message: string;
+  retryable?: boolean;
   payout: number; // сколько начислено: 0 — проигрыш
   balance: number | null; // баланс после раунда; null — если до кошелька не дошли
 };

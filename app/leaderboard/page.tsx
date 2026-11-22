@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import LeaderboardTable from "@/components/leaderboard/LeaderboardTable";
 
@@ -14,7 +15,9 @@ export default function LeaderboardPage() {
         <p className="mt-2 text-muted">Рейтинг игроков по балансу фишек.</p>
       </div>
 
-      <LeaderboardTable />
+      <Suspense fallback={<p className="text-muted">Загружаем рейтинг…</p>}>
+        <LeaderboardTable />
+      </Suspense>
     </div>
   );
 }

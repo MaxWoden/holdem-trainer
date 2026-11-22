@@ -4,11 +4,18 @@ import {
   Get,
   HttpCode,
   Post,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { AuthService } from "./auth.service.js";
-import { LoginDto, LoginResponseDto, RegisterDto } from "./auth.dto.js";
-import { ApiOkResponse } from "@nestjs/swagger";
+import {
+  CurrentUserDto,
+  LoginDto,
+  LoginResponseDto,
+  RefreshDto,
+  RegisterDto,
+} from "./auth.dto.js";
+import { ApiBearerAuth, ApiOkResponse } from "@nestjs/swagger";
 import { ThrottlerGuard } from "@nestjs/throttler";
 import { UserRole } from "../generated/prisma/enums.js";
 import { JwtAuthGuard } from "./jwt-auth.guard.js";
@@ -30,6 +37,27 @@ export class AuthController {
   @HttpCode(200)
   async login(@Body() body: LoginDto) {
     return this.authService.login(body);
+  }
+
+  @Post("logout")
+  @HttpCode(204)
+  async logout(@Body() body: RefreshDto) {
+    return this.authService.logout(body.refreshToken);
+  }
+
+  @ApiOkResponse({ type: LoginResponseDto })
+  @Post("refresh")
+  @HttpCode(200)
+  async refresh(@Body() body: RefreshDto) {
+    return this.authService.refresh(body.refreshToken);
+  }
+
+  @Get("me")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: CurrentUserDto })
+  getCurrentUser(@Req() request: { user: { userId: string } }) {
+    return this.authService.getCurrentUser(request.user.userId);
   }
 
   @Get("manager-check")

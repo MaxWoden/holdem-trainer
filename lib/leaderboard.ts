@@ -1,25 +1,24 @@
 import "server-only";
-import { getAllUsers } from "@/lib/users";
-import { getBalance } from "@/lib/wallet";
+import { z } from "zod";
+import { nestFetch } from "@/lib/nest-api";
 
-export type LeaderboardEntry = {
-  id: string;
-  name: string;
-  balance: number;
-};
+const leaderboardSchema = z.array(z.object({
+  id: z.uuid(),
+  name: z.string(),
+  balanceCents: z.number().int().nonnegative(),
+}));
 
-// Рейтинг строится из кошелька: выиграл — поднялся в таблице.
-// С базой это станет одним SQL-запросом: SELECT ... ORDER BY balance DESC.
-export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
-  const users = await getAllUsers();
-
-  const entries = await Promise.all(
-    users.map(async (user) => ({
-      id: user.id,
-      name: user.name,
-      balance: await getBalance(user.id),
-    })),
-  );
-
-  return entries.sort((a, b) => b.balance - a.balance);
+export async function getLeaderboard() {
+  try {
+    const response = await nestFetch("/leaderboard", { signal: AbortSignal.timeout(5000) });
+    if (response.ok) {
+      const entries = leaderboardSchema.safeParse(await response.json());
+      if (entries.success) return entries.data;
+    } else {
+      await response.body?.cancel();
+    }
+  } catch {
+    // The table can display an unavailable state while the API is down.
+  }
+  return null;
 }

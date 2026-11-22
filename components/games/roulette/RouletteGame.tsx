@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { spinRoulette, type RouletteResult } from "@/app/_actions/roulette";
+import { useRoundKey } from "@/lib/use-round-key";
 import {
   betKey,
   colorOf,
@@ -43,6 +44,7 @@ export function RouletteGame({ slug, minBet, maxBet, initialBalance }: Props) {
   const [rotation, setRotation] = useState(0);
   const [durationMs, setDurationMs] = useState(SPIN_MS);
   const [spinning, setSpinning] = useState(false);
+  const roundKey = useRoundKey();
   const [winning, setWinning] = useState<number | null>(null);
   const [history, setHistory] = useState<number[]>([]);
   const [message, setMessage] = useState<{ text: string; win: boolean } | null>(
@@ -106,9 +108,11 @@ export function RouletteGame({ slug, minBet, maxBet, initialBalance }: Props) {
     setWinning(null);
 
     // 1. Сервер проверяет ставки, крутит колесо и меняет баланс в кошельке.
+    const key = roundKey.keyFor([slug, betList]);
     let result: RouletteResult | null = null;
     try {
-      result = await spinRoulette(slug, betList);
+      result = await spinRoulette(slug, betList, key);
+      if (!result.retryable) roundKey.finish(key);
     } catch {
       result = null;
     }

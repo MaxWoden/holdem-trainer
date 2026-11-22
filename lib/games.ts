@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { GAME_LIMITS } from "@/backend/src/games/rules/limits";
 
 export type GameType = "slots" | "coin-flip" | "dice" | "roulette";
 
@@ -37,8 +38,7 @@ const games: Game[] = [
     description: "Простая игра на удачу: угадай сторону монеты и удвой ставку.",
     type: "coin-flip",
     icon: "🪙",
-    minBet: 5,
-    maxBet: 500,
+    ...GAME_LIMITS["coin-flip"],
     rules: [
       "Выбери сторону монеты: орёл или решка.",
       "Сделай ставку от 5 до 500 фишек.",
@@ -52,8 +52,7 @@ const games: Game[] = [
     description: "Бросок двух костей. Угадай сумму или сыграй на чёт/нечет.",
     type: "dice",
     icon: "🎲",
-    minBet: 10,
-    maxBet: 300,
+    ...GAME_LIMITS.dice,
     rules: [
       "Бросаются две кости, сумма от 2 до 12.",
       "Чёт или нечет: угадал чётность суммы — выигрыш ×2.",
@@ -69,8 +68,7 @@ const games: Game[] = [
       "Колесо с 37 ячейками: красное, чёрное и одно зеро. Ставь на числа, цвета и дюжины.",
     type: "roulette",
     icon: "🎡",
-    minBet: 5,
-    maxBet: 1000,
+    ...GAME_LIMITS.roulette,
     rules: [
       "Колесо с числами от 0 до 36: 18 красных, 18 чёрных и одно зелёное зеро.",
       "Выбери номинал фишки и кликай по полю: можно сделать несколько ставок сразу. Сумма всех фишек за спин — от 5 до 1000.",

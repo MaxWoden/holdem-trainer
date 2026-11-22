@@ -20,6 +20,7 @@ model User {
   wallet Wallet?
   bets Bet[]
   role UserRole @default(PLAYER)
+  refreshTokens RefreshSession[]
 
   @@map("users")
 }
@@ -43,6 +44,9 @@ model Bet {
   walletEntry WalletEntry?
 
   idempotencyKey String? @db.Uuid
+  gameRequestHash String?
+  gameResult Json?
+  payoutCents Int @default(0)
 
   @@unique([userId, idempotencyKey])
 
@@ -54,6 +58,7 @@ model WalletEntry {
   walletId          String   @db.Uuid
   betId             String   @unique @db.Uuid
   amountCents       Int
+  payoutCents       Int      @default(0)
   balanceAfterCents Int
   createdAt         DateTime @default(now())
 
@@ -67,4 +72,17 @@ enum UserRole {
   PLAYER
   MANAGER
   ADMIN
+}
+
+model RefreshSession {
+  id           String @id @default(uuid()) @db.Uuid
+  userId       String @db.Uuid
+  tokenHash String @unique
+  createdAt         DateTime @default(now())
+  expiresAt         DateTime
+  revokedAt         DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_sessions")
 }

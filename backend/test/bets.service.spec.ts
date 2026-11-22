@@ -5,6 +5,7 @@ import { BetsService } from '../src/bets/bets.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { WalletsService } from '../src/wallets/wallets.service.js';
 import { NotFoundException } from '@nestjs/common';
+import { WinsService } from '../src/wins/wins.service.js';
 
 describe('BetsService.canPlaceBet', () => {
   let service: BetsService;
@@ -21,6 +22,7 @@ describe('BetsService.canPlaceBet', () => {
         BetsService,
         { provide: WalletsService, useValue: walletsMock },
         { provide: PrismaService, useValue: {} },
+        { provide: WinsService, useValue: {} },
       ],
     }).compile();
 

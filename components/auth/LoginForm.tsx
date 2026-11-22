@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { login, type LoginResult } from "@/app/_actions/auth";
+import { login, type AuthFormResult } from "@/app/_actions/auth";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 
-const initialState: LoginResult = { ok: false, message: "" };
+const initialState: AuthFormResult = { ok: false, message: "" };
 
 export function LoginForm() {
   const [state, formAction] = useActionState(login, initialState);

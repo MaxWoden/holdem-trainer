@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from "@/lib/auth-cookies";
 
-// Proxy срабатывает ДО рендера страниц. Здесь только быстрая проверка:
-// есть ли вообще кука сессии. Существует ли такой пользователь,
-// проверяет уже сама страница (и каждый Server Action).
+// Наличие cookie проверяем до рендера. JWT проверяет Nest при запросе профиля.
 export function proxy(request: NextRequest) {
-  if (!request.cookies.has("session")) {
+  if (
+    !request.cookies.has(ACCESS_TOKEN_COOKIE) &&
+    !request.cookies.has(REFRESH_TOKEN_COOKIE)
+  ) {
     // Рендера здесь нет, поэтому не redirect() из next/navigation,
     // а готовый HTTP-ответ 307 с полным адресом в заголовке Location.
     return NextResponse.redirect(new URL("/login", request.url));

@@ -10,6 +10,7 @@ import {
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { prefersReducedMotion, wait } from "@/lib/motion";
 import { Die } from "./Die";
+import { useRoundKey } from "@/lib/use-round-key";
 
 // Минимальное время, сколько кубики катятся по столу.
 const ROLL_MS = 900;
@@ -41,14 +42,21 @@ export function DiceGame({
   minBet: number;
   maxBet: number;
 }) {
+  const roundKey = useRoundKey();
+
   // Обёртка над экшеном: ждём и ответ сервера, и минимальное время броска.
   // Пока она работает, isPending = true — в это время кубики катятся.
   const [state, formAction, isPending] = useActionState(
     async (prevState: DiceResult, formData: FormData) => {
+      const key = roundKey.keyFor([
+        formData.get("slug"), formData.get("amount"), formData.get("bet"), formData.get("target"),
+      ]);
+      formData.set("idempotencyKey", key);
       const [result] = await Promise.all([
         rollDice(prevState, formData),
         wait(prefersReducedMotion() ? 0 : ROLL_MS),
       ]);
+      if (!result.retryable) roundKey.finish(key);
       return result;
     },
     initialState,

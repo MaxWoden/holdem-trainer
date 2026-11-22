@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { logout } from "@/app/_actions/auth";
+import { LogoutForm } from "@/components/auth/LogoutForm";
 import { getCurrentUser } from "@/lib/auth";
-import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export async function Greeting() {
   const user = await getCurrentUser();
@@ -18,11 +17,11 @@ export async function Greeting() {
   }
 
   return (
-    <form action={logout} className="flex flex-wrap items-center gap-4">
+    <div className="flex flex-wrap items-center gap-4">
       <p className="text-lg">
         Привет, <span className="text-gold">{user.name}</span>!
       </p>
-      <SubmitButton pendingText="Выходим...">Выйти</SubmitButton>
-    </form>
+      <LogoutForm />
+    </div>
   );
 }
