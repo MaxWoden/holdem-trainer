@@ -2,27 +2,20 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { authenticatedNestFetch } from "@/lib/nest-api";
 
-type Analysis = {
-  id: string; createdAt: string; player1: string[]; player2: string[]; flop: string[];
-  player1Wins: number; player2Wins: number; ties: number;
-};
+import Link from "next/link";
+import { SavedTable } from "@/components/poker/SavedTable";
+import type { SavedDeal } from "@/lib/poker-history";
 
 async function History() {
   const response = await authenticatedNestFetch("/poker/history");
   if (!response || response.status === 401) redirect("/login");
   if (!response.ok) throw new Error("Не удалось загрузить историю");
-  const rows: Analysis[] = await response.json();
-  return rows.length ? rows.map(row => {
-    const total = row.player1Wins + row.player2Wins + row.ties;
-    const percent = (wins: number) => (wins / total).toLocaleString("ru-RU", {style: "percent", maximumFractionDigits: 2});
-    return <details key={row.id} className="rounded-card border border-line p-4">
-      <summary className="cursor-pointer">{row.player1.join(" ")} · {row.player2.join(" ")} · {new Date(row.createdAt).toLocaleString("ru-RU")}</summary>
-      <p>Флоп — {row.flop.join(" ")}</p>
-      <p>Победа игрока 1 — {percent(row.player1Wins)}</p>
-      <p>Победа игрока 2 — {percent(row.player2Wins)}</p>
-      <p>Ничья — {percent(row.ties)}</p>
-    </details>;
-  }) : <p>Пока нет сохранённых раздач.</p>;
+  const rows: SavedDeal[] = await response.json();
+  if (!rows.length) return <div className="space-y-3"><p>Пока нет сохранённых раздач.</p>
+    <Link className="text-gold underline" href="/poker-analysis">Разобрать первую раздачу</Link></div>;
+  return rows.map(row => <Link key={row.id} href={`/history/${row.id}`} className="block rounded-card hover:ring-1 hover:ring-gold">
+    <SavedTable deal={row} />
+  </Link>);
 }
 
 export default function HistoryPage() {

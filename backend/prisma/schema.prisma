@@ -20,6 +20,8 @@ model User {
   wallet Wallet?
   bets Bet[]
   role UserRole @default(PLAYER)
+  hostedDuels Duel[] @relation("DuelHost")
+  joinedDuels Duel[] @relation("DuelGuest")
   pokerAnalyses PokerAnalysis[]
   refreshTokens RefreshSession[]
 
@@ -88,6 +90,7 @@ model RefreshSession {
   @@map("refresh_sessions")
 }
 model PokerAnalysis {
+  duelOutcome String?
   id String @id @default(uuid()) @db.Uuid
   userId String @db.Uuid
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -101,4 +104,28 @@ model PokerAnalysis {
 
   @@index([userId, createdAt])
   @@map("poker_analyses")
+}
+
+model Duel {
+  betting Json?
+  startedAt DateTime?
+  buyIn Int @default(0)
+  hostStack Int @default(0)
+  guestStack Int @default(0)
+  bank Int @default(0)
+  hostLeft Boolean @default(false)
+  guestLeft Boolean @default(false)
+  street Int @default(3)
+  cards String[] @default([])
+  hostDecision String?
+  guestDecision String?
+  outcome String?
+  id String @id @default(uuid()) @db.Uuid
+  hostId String @db.Uuid
+  guestId String? @db.Uuid
+  createdAt DateTime @default(now())
+  host User @relation("DuelHost", fields: [hostId], references: [id], onDelete: Restrict)
+  guest User? @relation("DuelGuest", fields: [guestId], references: [id], onDelete: Restrict)
+
+  @@map("duels")
 }

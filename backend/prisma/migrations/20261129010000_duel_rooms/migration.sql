@@ -1,0 +1,7 @@
+CREATE TABLE "duels" (
+  "id" UUID PRIMARY KEY,
+  "hostId" UUID NOT NULL REFERENCES "users"("id") ON UPDATE CASCADE ON DELETE RESTRICT,
+  "guestId" UUID REFERENCES "users"("id") ON UPDATE CASCADE ON DELETE RESTRICT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "duels_distinct_players" CHECK ("hostId" <> "guestId")
+);

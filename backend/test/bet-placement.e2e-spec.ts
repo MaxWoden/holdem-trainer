@@ -66,6 +66,7 @@ it("registers a player, signs in, and debits a repeated bet once", async () => {
   expect(result.accessToken).not.toBe("");
 
   const accessToken = result.accessToken;
+  expect((await prisma.wallet.findUniqueOrThrow({where:{userId: createdUser.id}})).balanceCents).toBe(1000);
   const initialBalanceCents = 1000;
   const amountCents = 300;
   const expectedBalanceCents = 700;
@@ -86,6 +87,8 @@ it("registers a player, signs in, and debits a repeated bet once", async () => {
     body: JSON.stringify({ amountCents }),
   };
 
+  expect((await fetch(`${baseUrl}/bets/bet`, betRequest)).status).toBe(403);
+  await prisma.user.update({ where: { id: createdUser.id }, data: { role: "MANAGER" } });
   const firstBetResponse = await fetch(`${baseUrl}/bets/bet`, betRequest);
   expect(firstBetResponse.status).toBe(200);
   const firstBet = await firstBetResponse.json() as { bet: { id: string } };

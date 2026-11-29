@@ -28,7 +28,7 @@ export class AuthService {
           name,
           email,
           passwordHash,
-          wallet: { create: { balanceCents: 0 } },
+          wallet: { create: { balanceCents: 1_000 } },
         },
       });
     } catch (error) {

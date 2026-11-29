@@ -1,0 +1,1 @@
+ALTER TABLE "duels" ADD COLUMN "betting" JSONB, ADD COLUMN "startedAt" TIMESTAMP(3);
