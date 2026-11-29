@@ -1,4 +1,5 @@
 "use client";
+import { buttonClass } from "@/components/ui/button";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -8,7 +9,7 @@ export default function DuelsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const key = useRef("");
-  const [rooms,setRooms] = useState<{id:string;host:{name:string};guest:{name:string}|null}[]>([]);
+  const [rooms,setRooms] = useState<{id:string;tableId:string|null;host:{name:string};guest:{name:string}|null}[]>([]);
   useEffect(() => {
     let active = true;
     fetch("/api/duels", {cache:"no-store"}).then(async res => {
@@ -37,8 +38,8 @@ export default function DuelsPage() {
     <h1 className="font-display text-3xl">Покерная дуэль</h1>
     <p>Пригласи второго игрока по ссылке. Блайнды — 1 и 2 фишки. На префлопе первым ходит дилер, после флопа — соперник.</p>
     <p>Посадка за стол переводит 50 фишек из кошелька в твой стек. При выходе остаток возвращается в кошелёк.</p>
-    <button disabled={busy} onClick={create} className="rounded-lg bg-gold px-5 py-3 text-black">Создать стол за 50 фишек</button>
-    {rooms.length > 0 && <div><h2 className="font-semibold">Твои столы</h2>{rooms.map(r=><Link key={r.id} className="block py-2 text-gold underline" href={`/duels/${r.id}`}>{r.host.name} · {r.guest?.name ?? "Ожидание соперника"}</Link>)}</div>}
+    <button disabled={busy} onClick={create} className={buttonClass()}>Создать стол за 50 фишек</button>
+    {rooms.length > 0 && <div><h2 className="font-semibold">Твои столы</h2>{rooms.map(r=><Link key={r.id} className="block py-2 text-gold underline" href={`/duels/${r.tableId ?? r.id}`}>{r.host.name} · {r.guest?.name ?? "Ожидание соперника"}</Link>)}</div>}
     {error && <p role="alert">{error}</p>}
   </section>;
 }

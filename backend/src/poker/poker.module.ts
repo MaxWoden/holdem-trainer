@@ -169,19 +169,23 @@ class PokerController {
     });
     if (!row) throw new NotFoundException();
     return { ...row, hands: {
-      player1: describeHand(row.player1, row.flop),
-      player2: describeHand(row.player2, row.flop),
+      player1: row.player1.length ? describeHand(row.player1, row.flop) : null,
+      player2: row.player2.length ? describeHand(row.player2, row.flop) : null,
     } };
   }
 
-  private async finishedDuel(id: string, userId: string) {
+  private async finishedDuel(id: string, userId: string, allowHidden = false) {
     if (!z.uuid().safeParse(id).success) throw new NotFoundException();
     const room = await this.prisma.duel.findFirst({
       where: { id, OR: [{ hostId: userId }, { guestId: userId }], outcome: { not: null } },
       select: { cards: true, outcome: true, hostId: true, betting: true },
     });
-    if (!room || !room.outcome || (room.betting && !z.object({showdown:z.literal(true)}).safeParse(room.betting).success)) throw new NotFoundException();
-    return { player1: room.cards.slice(0, 2), player2: room.cards.slice(2, 4),
+    if (!room?.outcome) throw new NotFoundException();
+    const state = room.betting ? z.object({showdown:z.boolean(),boardSize:z.number()}).parse(room.betting) : null;
+    const hidden = state && !state.showdown;
+    if (state && (state.boardSize < 3 || (hidden && !allowHidden))) throw new NotFoundException();
+    const host = room.hostId === userId;
+    return { player1: hidden && !host ? [] : room.cards.slice(0,2), player2: hidden && host ? [] : room.cards.slice(2,4),
       flop: room.cards.slice(4, 7), duelOutcome: room.outcome, yourPlayer: room.hostId === userId ? 1 : 2 };
   }
 
@@ -195,10 +199,12 @@ class PokerController {
   @Post("duels/:id/review")
   async saveReview(@Param("id") id: string, @Req() req: { user: { userId: string } }) {
     const userId = req.user.userId;
-    const { player1, player2, flop, duelOutcome } = await this.finishedDuel(id, userId);
-    const counts = this.poker.odds({ player1, player2, flop }).counts;
-    return this.prisma.pokerAnalysis.create({
-      data: { player1, player2, flop, duelOutcome, userId, ...counts }, select: { id: true },
+    const { player1, player2, flop, duelOutcome } = await this.finishedDuel(id, userId, true);
+    const counts = player1.length && player2.length ? this.poker.odds({ player1, player2, flop }).counts :
+      {player1Wins:0,player2Wins:0,ties:0};
+    await this.prisma.pokerAnalysis.createMany({data:{duelId:id,player1,player2,flop,duelOutcome,userId,...counts},skipDuplicates:true});
+    return this.prisma.pokerAnalysis.findUniqueOrThrow({
+      where:{userId_duelId:{userId,duelId:id}}, select:{id:true},
     });
   }
 

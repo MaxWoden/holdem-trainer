@@ -38,7 +38,10 @@ function view(room: Room, user: string) {
   const openingPot = 2 + 2 * (room.street - 3);
   const pot = betting ? betting.finalPot : room.guest ? openingPot + Number(own === "CONTINUE") + Number(other === "CONTINUE") : 0;
   return {
-    id: room.id, host: room.host, guest: room.guest, createdAt: room.createdAt,
+    id: room.id, tableId: room.tableId ?? room.id, nextId:room.nextId,
+    ready:host ? room.hostReady : room.guestReady, otherReady:host ? room.guestReady : room.hostReady,
+    otherLeft:host ? room.guestLeft : room.hostLeft, otherStack:host ? room.guestStack : room.hostStack,
+    host: room.host, guest: room.guest, createdAt: room.createdAt,
     seat: host ? "HOST" : "GUEST",
     betting: betting && { ...betting, ...options(betting,room) },
     buyIn: room.buyIn, stack: host ? room.hostStack : room.guestStack,
@@ -81,9 +84,9 @@ export class DuelsService {
   }
 
   active(user: string) {
-    return this.prisma.duel.findMany({where: {buyIn: BUY_IN, OR: [
+    return this.prisma.duel.findMany({where: {buyIn: BUY_IN, nextId:null, OR: [
       {hostId: user, hostLeft: false}, {guestId: user, guestLeft: false},
-    ]}, orderBy: {createdAt: "desc"}, select: {id:true, host:player, guest:player, outcome:true}});
+    ]}, orderBy: {createdAt: "desc"}, select: {id:true, tableId:true, host:player, guest:player, outcome:true}});
   }
 
   private async lock(tx: Prisma.TransactionClient, id: string) {
@@ -123,13 +126,53 @@ export class DuelsService {
       const room = await this.lock(tx,id);
       const host = user === room.hostId;
       if (!host && user !== room.guestId) throw new NotFoundException();
+      if (room.nextId) throw new ConflictException("Следующая раздача уже началась");
       if (host ? room.hostLeft : room.guestLeft) return view(room,user);
       if (room.guestId && !room.outcome) throw new ConflictException("Сначала заверши раздачу");
-      const stack = host ? room.hostStack : room.guestStack;
-      if (stack) await tx.wallet.update({where:{userId:user},data:{balanceCents:{increment:stack}}});
-      const updated = await tx.duel.update({where:{id}, data: host ?
-        {hostLeft:true,hostStack:0} : {guestLeft:true,guestStack:0}, include});
+      const seats = [
+        {userId:room.hostId, stack:room.hostStack, left:room.hostLeft},
+        {userId:room.guestId, stack:room.guestStack, left:room.guestLeft},
+      ];
+      for (const seat of seats) {
+        if (seat.userId && !seat.left && seat.stack) await tx.wallet.update({
+          where:{userId:seat.userId}, data:{balanceCents:{increment:seat.stack}},
+        });
+      }
+      const updated = await tx.duel.update({where:{id},data:{
+        hostLeft:true,guestLeft:!!room.guestId,hostStack:0,guestStack:0,hostReady:false,guestReady:false,
+      },include});
       return view(updated,user);
+    });
+    this.changes.next(id);
+    return result;
+  }
+
+  async rematch(id: string, user: string, topUp: boolean) {
+    const result = await this.prisma.$transaction(async tx => {
+      const room = await this.lock(tx,id);
+      const host = room.hostId === user;
+      if (!host && room.guestId !== user) throw new NotFoundException();
+      if (room.nextId) return view(room,user);
+      if (!room.outcome || !room.betting || !room.guestId || room.hostLeft || room.guestLeft)
+        throw new ConflictException("Реванш сейчас недоступен");
+      if (topUp) {
+        const stack = host ? room.hostStack : room.guestStack;
+        if (stack >= 2) return view(room,user);
+        const amount = BUY_IN - stack;
+        const paid = await tx.wallet.updateMany({where:{userId:user,balanceCents:{gte:amount}},data:{balanceCents:{decrement:amount}}});
+        if (!paid.count) throw new BadRequestException("Недостаточно фишек в кошельке");
+        return view(await tx.duel.update({where:{id},data:host ? {hostStack:BUY_IN} : {guestStack:BUY_IN},include}),user);
+      }
+      if ((host ? room.hostStack : room.guestStack) < 2) throw new ConflictException("Пополни стек для блайндов");
+      if (!(host ? room.guestReady : room.hostReady)) {
+        return view(await tx.duel.update({where:{id},data:host ? {hostReady:true} : {guestReady:true},include}),user);
+      }
+      const dealer = bettingSchema.parse(room.betting).dealer === "HOST" ? "GUEST" : "HOST";
+      const betting = startBetting(dealer);
+      const next = await tx.duel.create({data:{tableId:room.tableId ?? id,hostId:room.hostId,guestId:room.guestId,
+        buyIn:room.buyIn,hostStack:room.hostStack-betting.HOST,guestStack:room.guestStack-betting.GUEST,
+        cards:deal(),startedAt:new Date(),betting,bank:3}});
+      return view(await tx.duel.update({where:{id},data:{nextId:next.id,hostReady:true,guestReady:true,hostStack:0,guestStack:0},include}),user);
     });
     this.changes.next(id);
     return result;
@@ -138,6 +181,9 @@ export class DuelsService {
   async get(id: string, user: string) {
     let room = await this.prisma.duel.findFirst({where: {id, OR: [{hostId: user}, {guestId: user}]}, include});
     if (!room) throw new NotFoundException("Комната не найдена");
+    if (room.nextId) {
+      room = await this.prisma.duel.findFirstOrThrow({where:{tableId:room.tableId ?? id,nextId:null},include});
+    }
     if (room.guestId && !room.cards.length) {
       // Rooms filled before cards were introduced also receive exactly one deal.
       await this.prisma.duel.updateMany({where: {id, cards: {isEmpty: true}}, data: {cards: deal()}});
@@ -146,7 +192,7 @@ export class DuelsService {
     return view(room, user);
   }
 
-  async decide(id: string, user: string, choice: unknown, street: unknown = 3, revision?: unknown) {
+  async decide(id: string, user: string, choice: unknown, street: unknown = 3, revision?: unknown, amount?: unknown) {
     const result = await this.prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM duels WHERE id = ${id}::uuid FOR UPDATE`;
       const room = await tx.duel.findUnique({where: {id}, include});
@@ -154,7 +200,7 @@ export class DuelsService {
       if (!room.guestId) throw new ConflictException("Ждём соперника");
       if (room.betting) {
         if (room.outcome) throw new ConflictException("Раздача завершена");
-        const data = play(bettingSchema.parse(room.betting),room,room.hostId === user ? "HOST" : "GUEST",choice,revision);
+        const data = play(bettingSchema.parse(room.betting),room,room.hostId === user ? "HOST" : "GUEST",choice,revision,amount);
         return view(await tx.duel.update({where:{id},data,include}),user);
       }
     if (![3, 4, 5].some(value => value === street)) throw new BadRequestException("Некорректная улица");

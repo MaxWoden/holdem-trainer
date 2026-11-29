@@ -8,8 +8,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const deal = await getSavedDeal(id);
   return <>
     <SavedTable deal={deal} hands={deal.hands} />
-    <Link className="inline-block rounded-lg bg-gold px-4 py-2 font-semibold text-black"
-      href={`/poker-analysis?saved=${deal.id}`}>Открыть в анализаторе</Link>
+    {deal.player1.length && deal.player2.length ? <Link className="inline-block rounded-lg bg-gold px-4 py-2 font-semibold text-black"
+      href={`/poker-analysis?saved=${deal.id}`}>Открыть в анализаторе</Link> : <p>Раздача завершилась пасом. Шансы против скрытой руки не вычислялись.</p>}
   </>;
 }
 

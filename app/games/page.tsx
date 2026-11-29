@@ -1,3 +1,4 @@
+import { WinsTicker } from "@/components/home/WinsTicker";
 import type { Metadata } from "next";
 import { getGames } from "@/lib/games";
 import { GameCard } from "@/components/games/GameCard";
@@ -20,6 +21,7 @@ export default async function GamesPage() {
         </p>
       </div>
 
+      <WinsTicker />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {games.map((game) => (
           <GameCard key={game.slug} game={game} />

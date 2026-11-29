@@ -1,10 +1,11 @@
 "use server";
 
+import { inviteId } from "@/lib/duel-invite";
 import { z } from "zod";
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, roleHome } from "@/lib/auth";
 import {
   ACCESS_TOKEN_COOKIE,
   REFRESH_TOKEN_COOKIE,
@@ -95,7 +96,12 @@ export async function login(
     return { ok: false, message: "Не удалось выполнить вход" };
   }
 
-  redirect("/");
+  const invite = inviteId(formData.get("invite"));
+  revalidatePath("/", "layout");
+  if (invite) redirect(`/duels/${invite}?invited=1`);
+  const user = await getCurrentUser();
+  if (!user) return { ok:false, message:"Не удалось подтвердить вход. Попробуй ещё раз." };
+  redirect(roleHome(user.role));
 }
 
 export async function register(
@@ -127,7 +133,8 @@ export async function register(
     return { ok: false, message: "Не удалось зарегистрироваться" };
   }
 
-  redirect("/login?registered=1");
+  const invite = inviteId(formData.get("invite"));
+  redirect("/login?registered=1" + (invite ? `&invite=${invite}` : ""));
 }
 
 export async function restoreSession(): Promise<AuthFormResult> {
@@ -148,6 +155,7 @@ export async function restoreSession(): Promise<AuthFormResult> {
       return { ok: false, message: "Сессия закончилась. Войди снова." };
     }
     if (response.ok && await saveTokenCookies(response)) {
+      refresh();
       return { ok: true, message: "" };
     }
   } catch {

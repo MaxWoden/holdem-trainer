@@ -24,6 +24,7 @@ async function Table({ query }: { query: Query }) {
   if (saved === undefined) return <PokerAnalysis key="example" initialCards={["As", "Kh", "Qd", "Qc", "Js", "Th", "2c"]} />;
   if (typeof saved !== "string" || !saved) notFound();
   const deal = await getSavedDeal(saved);
+  if (!deal.player1.length || !deal.player2.length) redirect(`/history/${deal.id}`);
   return <PokerAnalysis key={saved} outcome={deal.duelOutcome} initialCards={[...deal.player1, ...deal.player2, ...deal.flop]} />;
 }
 

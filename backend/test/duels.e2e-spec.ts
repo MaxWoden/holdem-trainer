@@ -181,7 +181,9 @@ it("buys in once, refunds once and pays out the settled stacks", async () => {
   const delta = dealer === 0 ? -1 : 1;
   const settled = await prisma.duel.findUniqueOrThrow({where:{id}});
   expect([settled.hostStack,settled.guestStack,settled.bank]).toEqual([50+delta,50-delta,0]);
-  await Promise.all([post(path+"/leave",0),post(path+"/leave",1),post(path+"/leave",0)]);
+  expect((await post(path+"/leave",0)).status).toBe(200);
+  expect(await Promise.all([balance(0),balance(1)])).toEqual([initial[0]+delta,initial[1]-delta]);
+  await Promise.all([post(path+"/leave",1),post(path+"/leave",0)]);
   expect(await Promise.all([balance(0),balance(1)])).toEqual([initial[0]+delta,initial[1]-delta]);
 });
 
@@ -223,4 +225,41 @@ it("lets the big blind raise after a limp and deals each street after betting cl
     const stored = await prisma.duel.findUniqueOrThrow({where:{id}});
     expect(stored.hostStack+stored.guestStack+stored.bank).toBe(100);
   }
+});
+
+it("saves only visible flop cards and starts one rematch at the same table", async () => {
+  const request = (path:string, seat:number, method="GET", body?:Record<string,unknown>) =>
+    fetch(url+path,{method,headers:{Authorization:"Bearer "+tokens[seat],"Content-Type":"application/json"},body:body && JSON.stringify(body)});
+  const {id} = await (await request("/duels",0,"POST")).json();
+  const path = "/duels/"+id;
+  let room = await (await request(path+"/join",1,"POST")).json();
+  const dealer = room.betting.dealer;
+  const act = async (decision:string) => {
+    const response = await request(path+"/decision",room.betting.actor==="HOST" ? 0:1,"POST",{decision,revision:room.betting.revision});
+    expect(response.status).toBe(200);
+    room = await response.json();
+  };
+  await act("CALL"); await act("CHECK"); await act("FOLD");
+  expect(room.board).toHaveLength(3);
+  const save = "/poker/duels/"+id+"/review";
+  const records = await Promise.all([0,0,1].map(async seat => (await request(save,seat,"POST")).json()));
+  expect(records[0].id).toBe(records[1].id);
+  expect(records[0].id).not.toBe(records[2].id);
+  for (const seat of [0,1]) {
+    const entry = await (await request("/poker/history/"+records[seat*2].id,seat)).json();
+    expect(entry.flop).toEqual(room.board);
+    expect(entry[seat ? "player1":"player2"]).toEqual([]);
+    expect(entry[seat ? "player2":"player1"]).toHaveLength(2);
+  }
+  await request(path+"/ready",0,"POST");
+  expect(await (await request(path,1)).json()).toMatchObject({otherReady:true,nextId:null});
+  await Promise.all([1,1].map(seat=>request(path+"/ready",seat,"POST")));
+  const next = await (await request(path,0)).json();
+  expect(next.id).not.toBe(id);
+  expect(next.tableId).toBe(id);
+  expect(next.betting.dealer).not.toBe(dealer);
+  expect(next.stack+next.otherStack+next.visibleBank).toBe(100);
+  expect(next.visibleBank).toBe(3);
+  expect(await prisma.duel.count({where:{tableId:id}})).toBe(1);
+  expect((await request(path+"/leave",0,"POST")).status).toBe(409);
 });

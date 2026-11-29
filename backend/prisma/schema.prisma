@@ -90,6 +90,8 @@ model RefreshSession {
   @@map("refresh_sessions")
 }
 model PokerAnalysis {
+  duelId String? @db.Uuid
+  @@unique([userId, duelId])
   duelOutcome String?
   id String @id @default(uuid()) @db.Uuid
   userId String @db.Uuid
@@ -107,6 +109,11 @@ model PokerAnalysis {
 }
 
 model Duel {
+  tableId String? @db.Uuid
+  nextId String? @db.Uuid
+  hostReady Boolean @default(false)
+  guestReady Boolean @default(false)
+  @@index([tableId, nextId])
   betting Json?
   startedAt DateTime?
   buyIn Int @default(0)

@@ -27,3 +27,7 @@ export async function getCurrentUser() {
 
   return currentUserSchema.parse(await response.json());
 }
+
+export function roleHome(role: "PLAYER" | "MANAGER" | "ADMIN") {
+  return role === "PLAYER" ? "/poker-analysis" : "/games";
+}

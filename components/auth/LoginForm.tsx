@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 
 const initialState: AuthFormResult = { ok: false, message: "" };
 
-export function LoginForm() {
+export function LoginForm({ invite }: { invite: string }) {
   const [state, formAction] = useActionState(login, initialState);
 
   return (
@@ -14,6 +14,7 @@ export function LoginForm() {
       action={formAction}
       className="flex flex-col gap-3 rounded-card border border-line bg-surface p-6"
     >
+      <input type="hidden" name="invite" value={invite} />
       <label htmlFor="email" className="text-sm text-muted">
         Email
       </label>

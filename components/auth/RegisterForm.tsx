@@ -7,11 +7,12 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 const initialState: AuthFormResult = { ok: false, message: "" };
 const inputClass = "rounded-lg border border-line bg-bg px-4 py-2 text-ink";
 
-export function RegisterForm() {
+export function RegisterForm({ invite }: { invite: string }) {
   const [state, formAction] = useActionState(register, initialState);
 
   return (
     <form action={formAction} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-6">
+      <input type="hidden" name="invite" value={invite} />
       <label htmlFor="name" className="text-sm text-muted">Имя</label>
       <input id="name" name="name" autoComplete="name" required className={inputClass} />
 

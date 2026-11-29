@@ -9,10 +9,10 @@ async function forward(request: Request, { params }: Context) {
   const post = request.method === "POST";
   if (post && request.headers.get("origin") !== new URL(request.url).origin) return new Response(null, {status: 403});
   const valid = !path.length ? true : z.uuid().safeParse(id).success && (
-    post ? path.length === 2 && (action === "leave" || action === "join" || action === "decision")
+    post ? path.length === 2 && (["ready","top-up","save"].includes(action ?? "") || action === "leave" || action === "join" || action === "decision")
          : path.length === 1 || (path.length === 2 && action === "stream"));
   if (!valid) return new Response(null, {status: 404});
-  const response = await authenticatedNestFetch(path.length ? `/duels/${path.join("/")}` : "/duels", {
+  const response = await authenticatedNestFetch(action === "save" ? `/poker/duels/${id}/review` : path.length ? `/duels/${path.join("/")}` : "/duels", {
     ...(!path.length && post && request.headers.has("idempotency-key") && {headers: {"Idempotency-Key": request.headers.get("idempotency-key")!}}),
     method: request.method, signal: request.signal,
     ...(action === "decision" && {headers: {"Content-Type":"application/json"}, body: await request.text()}),

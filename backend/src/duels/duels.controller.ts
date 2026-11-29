@@ -21,6 +21,18 @@ export class DuelsController {
   @Get()
   active(@Req() req: PlayerRequest) { return this.duels.active(req.user.userId); }
 
+  @Post(":id/ready")
+  @HttpCode(200)
+  ready(@Param("id", ParseUUIDPipe) id: string, @Req() req: PlayerRequest) {
+    return this.duels.rematch(id, req.user.userId, false);
+  }
+
+  @Post(":id/top-up")
+  @HttpCode(200)
+  topUp(@Param("id", ParseUUIDPipe) id: string, @Req() req: PlayerRequest) {
+    return this.duels.rematch(id, req.user.userId, true);
+  }
+
   @Post(":id/leave")
   @HttpCode(200)
   leave(@Param("id", ParseUUIDPipe) id: string, @Req() req: PlayerRequest) {
@@ -35,8 +47,8 @@ export class DuelsController {
 
   @Post(":id/decision")
   @HttpCode(200)
-  decide(@Param("id", ParseUUIDPipe) id: string, @Body("decision") decision: unknown, @Body("street") street: unknown, @Body("revision") revision: unknown, @Req() req: PlayerRequest) {
-    return this.duels.decide(id, req.user.userId, decision, street, revision);
+  decide(@Param("id", ParseUUIDPipe) id: string, @Body("decision") decision: unknown, @Body("street") street: unknown, @Body("revision") revision: unknown, @Body("amount") amount: unknown, @Req() req: PlayerRequest) {
+    return this.duels.decide(id, req.user.userId, decision, street, revision, amount);
   }
 
   @Sse(":id/stream")
