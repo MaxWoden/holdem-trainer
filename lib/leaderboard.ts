@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { nestFetch } from "@/lib/nest-api";
+import { authenticatedNestFetch } from "@/lib/nest-api";
 
 const leaderboardSchema = z.array(z.object({
   id: z.uuid(),
@@ -10,7 +10,8 @@ const leaderboardSchema = z.array(z.object({
 
 export async function getLeaderboard() {
   try {
-    const response = await nestFetch("/leaderboard", { signal: AbortSignal.timeout(5000) });
+    const response = await authenticatedNestFetch("/leaderboard", { signal: AbortSignal.timeout(5000) });
+    if (!response) return null;
     if (response.ok) {
       const entries = leaderboardSchema.safeParse(await response.json());
       if (entries.success) return entries.data;

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Inter, Unbounded } from "next/font/google";
 import { HeaderBalance } from "@/components/layout/HeaderBalance";
-import { NavLinks, NavLinksFallback } from "@/components/layout/NavLinks";
+import { getCurrentUser } from "@/lib/auth";
+import { NavLinks } from "@/components/layout/NavLinks";
 import "./globals.css";
 
 const inter = Inter({
@@ -18,11 +19,16 @@ const unbounded = Unbounded({
 
 export const metadata: Metadata = {
   title: {
-    default: "Фишка — казино на виртуальной валюте",
+    default: "Фишка — анализ покерных раздач",
     template: "%s · Фишка",
   },
   description: "Учебный проект: игры на виртуальные фишки, без реальных денег.",
 };
+
+async function Navigation() {
+  const user = await getCurrentUser();
+  return <NavLinks manager={user?.role === "MANAGER" || user?.role === "ADMIN"} />;
+}
 
 export default function RootLayout({
   children,
@@ -47,8 +53,8 @@ export default function RootLayout({
             </Link>
 
             {/* usePathname внутри — на всякий случай за границей Suspense */}
-            <Suspense fallback={<NavLinksFallback />}>
-              <NavLinks />
+            <Suspense fallback={null}>
+              <Navigation />
             </Suspense>
 
             <Suspense
@@ -69,9 +75,9 @@ export default function RootLayout({
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-muted sm:flex-row">
             <p>
               <span className="font-display font-bold text-gold">Фишка</span> ·
-              казино на виртуальной валюте
+              анализ покерных раздач
             </p>
-            <p>Никаких реальных денег — только фишки и учебный проект.</p>
+            <p>Учебный проект по техасскому холдему.</p>
           </div>
         </footer>
       </body>

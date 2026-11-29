@@ -17,9 +17,9 @@ export class RolesGuard {
   ) {}
 
   public async canActivate(context: ExecutionContext) {
-    const allowedRoles = this.reflector.get<UserRole[]>(
+    const allowedRoles = this.reflector.getAllAndOverride<UserRole[]>(
       ROLES_KEY,
-      context.getHandler(),
+      [context.getHandler(), context.getClass()],
     );
 
     const request = context.switchToHttp().getRequest<{
@@ -34,6 +34,6 @@ export class RolesGuard {
       return false;
     }
 
-    return allowedRoles.includes(user.role);
+    return allowedRoles?.includes(user.role) ?? false;
   }
 }

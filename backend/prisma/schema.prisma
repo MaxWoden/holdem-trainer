@@ -20,6 +20,7 @@ model User {
   wallet Wallet?
   bets Bet[]
   role UserRole @default(PLAYER)
+  pokerAnalyses PokerAnalysis[]
   refreshTokens RefreshSession[]
 
   @@map("users")
@@ -85,4 +86,19 @@ model RefreshSession {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("refresh_sessions")
+}
+model PokerAnalysis {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  player1 String[]
+  player2 String[]
+  flop String[]
+  player1Wins Int
+  player2Wins Int
+  ties Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("poker_analyses")
 }

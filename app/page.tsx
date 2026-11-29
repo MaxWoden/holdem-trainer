@@ -1,3 +1,4 @@
+import ManagerSection from "@/components/layout/ManagerSection";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -26,7 +27,11 @@ const features = [
   },
 ];
 
-export default async function HomePage() {
+export default function HomePage() {
+  return <ManagerSection><ManagerHome /></ManagerSection>;
+}
+
+async function ManagerHome() {
   // Список игр закэширован (use cache), поэтому эта часть — в статической оболочке.
   const { games } = await getGames();
 

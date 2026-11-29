@@ -1,3 +1,5 @@
+import { RolesGuard } from "../auth/roles.guard.js";
+import { Roles } from "../auth/roles.decorator.js";
 import {
   Body,
   Controller,
@@ -18,8 +20,10 @@ import { BetPreviewDto } from "./bets.dto.js";
 import { TimingInterceptor } from "./TimingInterceptor.js";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
 
-@UseGuards(JwtAuthGuard)
+
 @ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles("MANAGER", "ADMIN")
 @Controller("bets")
 export class BetsController {
   constructor(private readonly betsService: BetsService) {}

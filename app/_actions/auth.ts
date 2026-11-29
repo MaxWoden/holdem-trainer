@@ -95,7 +95,7 @@ export async function login(
     return { ok: false, message: "Не удалось выполнить вход" };
   }
 
-  redirect("/profile");
+  redirect("/");
 }
 
 export async function register(
