@@ -1,6 +1,6 @@
-# Online Casino (Virtual Currency)
+# Тренажёр техасского холдема
 
-A Next.js learning project: an online casino that uses a virtual (non-real-money) currency.
+Учебное приложение для анализа раздач и практики игры один на один.
 
 ## Tech Stack
 
@@ -13,7 +13,7 @@ A Next.js learning project: an online casino that uses a virtual (non-real-money
 
 ## Local Setup
 
-Use Node.js 22.12+ on the 22.x line, or a newer Node.js release supported by Prisma. You also need npm and a running PostgreSQL server. The commands below assume PostgreSQL is local.
+Use the latest Node.js 24 LTS release and npm. Start Docker Desktop to run PostgreSQL with Docker Compose on macOS or Windows.
 
 ### 1. Install dependencies
 
@@ -26,21 +26,25 @@ npm --prefix backend ci
 
 ### 2. Set up the development database
 
-Create a PostgreSQL database named `fishka_dev` in pgAdmin or with your preferred PostgreSQL client. Create `backend/.env` and replace the placeholders with your local PostgreSQL credentials and a generated JWT secret:
+Run from the repository root:
 
-```dotenv
-DATABASE_URL=postgresql://postgres:YOUR_LOCAL_PASSWORD@127.0.0.1:5432/fishka_dev
-JWT_SECRET=YOUR_GENERATED_JWT_SECRET
+```sh
+docker compose up -d
 ```
 
-To generate a JWT secret locally, run `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep `backend/.env` out of Git.
+The local-admin service waits for the user schema, then creates the local demo administrator (admin@gmail.com, password adminadmin). Subsequent runs preserve the account. Omit this demo service in production.
 
-From the repository root, enter `backend` and apply the existing migrations and generate the Prisma client:
+Compose creates `fishka_dev` on first start. The database is available at `127.0.0.1:15432` and uses a named volume to persist data across `docker compose down` and subsequent starts. The credentials in [compose.yaml](compose.yaml) are for local development.
+
+Copy `backend/.env.example` to `backend/.env` if the local file does not already exist. Generate a JWT secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and put the result in `JWT_SECRET`. If you already use a separate PostgreSQL server, keep its `DATABASE_URL` and skip the Compose command. To switch an existing local configuration to Docker, copy the `DATABASE_URL` value from the example. Keep `backend/.env` out of Git.
+
+Apply the migrations and generate the Prisma client from the repository root:
 
 ```sh
 cd backend
 npx prisma migrate deploy --config prisma7.config.ts
 npx prisma generate --config prisma7.config.ts
+cd ..
 ```
 
 When you change `backend/prisma/schema.prisma` and need a new migration, run these commands from `backend`:
@@ -67,7 +71,9 @@ Press `Ctrl+C` to stop both. Use `npm run dev` for just the frontend or `npm run
 - Swagger UI: [http://127.0.0.1:3001/docs](http://127.0.0.1:3001/docs)
 - OpenAPI JSON: [http://127.0.0.1:3001/docs-json](http://127.0.0.1:3001/docs-json)
 
-Create a player with `POST /auth/register`, then sign in with `POST /auth/login`. Use the returned token as a Bearer token for protected routes. `POST /bets/bet` also requires a UUID in the `Idempotency-Key` header. Reuse that key when retrying the same bet.
+In development, Next.js uses `http://127.0.0.1:3001` for the NestJS API by default. If you run the API at a different address, set `NEST_API_URL` in `.env.local` at the repository root. Set `NEST_API_URL` in the environment when running a production build.
+
+Create a player with `POST /auth/register`, then sign in with `POST /auth/login`.
 
 ## Backend Tests
 
@@ -76,27 +82,31 @@ Run the test commands from `backend`:
 | Command | What it runs |
 | --- | --- |
 | `npm test` | Unit tests with mocked dependencies |
-| `npm run test:integration` | Service tests against PostgreSQL |
 | `npm run test:e2e` | HTTP tests against NestJS and PostgreSQL |
-| `npm run test:all` | All three suites |
+| `npm run test:all` | Unit and HTTP tests |
 | `npm run typecheck:test` | TypeScript check for source and tests |
 
-The unit tests can run without PostgreSQL. For integration and E2E, create a separate local database named `fishka_test`. Open a PowerShell terminal in `backend`, supply your local PostgreSQL credentials, then run:
+The unit tests can run without PostgreSQL. For E2E, create and migrate the separate `fishka_test` database. With Compose, run the following from the repository root (create the database once per volume):
+
+```sh
+docker compose exec -T db createdb -U fishka fishka_test
+```
+
+With a separate PostgreSQL server, create `fishka_test` on that server and substitute its connection URL below. Run one of the following from `backend` to apply the migrations to `fishka_test` and run all suites.
 
 ```powershell
-$env:DATABASE_URL = 'postgresql://postgres:YOUR_LOCAL_PASSWORD@127.0.0.1:5432/fishka_test'
+$env:DATABASE_URL = 'postgresql://fishka:fishka_local@127.0.0.1:15432/fishka_test'
 npx prisma migrate deploy --config prisma7.config.ts
 npm run test:all
 ```
 
-In Bash, you can set the URL just for the migration command:
-
-```bash
-DATABASE_URL='postgresql://postgres:YOUR_LOCAL_PASSWORD@127.0.0.1:5432/fishka_test' npx prisma migrate deploy --config prisma7.config.ts
+```sh
+export DATABASE_URL='postgresql://fishka:fishka_local@127.0.0.1:15432/fishka_test'
+npx prisma migrate deploy --config prisma7.config.ts
 npm run test:all
 ```
 
-With a local PostgreSQL URL, the tests automatically select `fishka_test` using the connection settings in `backend/.env` or the current shell. To use a different PostgreSQL server for testing, set `TEST_DATABASE_URL` to a connection URL that points to its `fishka_test` database. Keep the API development terminal separate so it continues using `fishka_dev`.
+With a local PostgreSQL URL, the tests automatically select `fishka_test` using the connection settings in `backend/.env` or the current shell. For a remote server, also set `TEST_DATABASE_URL` to the `fishka_test` URL. Keep the API development terminal separate so it continues using `fishka_dev`.
 
 ## Root Scripts
 
@@ -116,16 +126,9 @@ With a local PostgreSQL URL, the tests automatically select `fishka_test` using 
 - `public/` - Static assets
 - `backend/` - NestJS API, Prisma schema and migrations, and backend tests
 
-## Planned Routes
+## Poker features
 
-| Route                 | Description         | Rendering                      |
-| --------------------- | ------------------- | ------------------------------ |
-| `/`                   | Home page           | Static                         |
-| `/games`              | Games list          | Static with dynamic leaderboard |
-| `/games/[slug]`       | Individual game     | Dynamic                        |
-| `/games/[slug]/rules` | Game rules          | Static                         |
-| `/leaderboard`        | Player leaderboard  | Dynamic                        |
-| `/profile`            | User profile        | Dynamic                        |
+Hand analysis, saved hands, rules, heads-up duels, chip rankings, and staff tools.
 
 ## Disclaimer
 

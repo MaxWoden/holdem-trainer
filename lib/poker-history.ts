@@ -8,7 +8,7 @@ export type SavedDeal = {
   duelOutcome: DuelOutcome | null; id: string; createdAt: string; player1: string[]; player2: string[]; flop: string[];
   player1Wins: number; player2Wins: number; ties: number;
 };
-export type DealDetail = SavedDeal & { hands: { player1: { label: string } | null; player2: { label: string } | null } };
+export type DealDetail = SavedDeal & { duelId: string | null; runout?: string[]; hands: { player1: { label: string } | null; player2: { label: string } | null } };
 
 export async function getSavedDeal(id: string): Promise<DealDetail> {
   const response = await authenticatedNestFetch(`/poker/history/${encodeURIComponent(id)}`);

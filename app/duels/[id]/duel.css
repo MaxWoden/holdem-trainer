@@ -1,0 +1,38 @@
+.duel-felt {
+  padding: clamp(14px, 3vw, 28px);
+  border: 4px solid #384738;
+  border-radius: 2rem;
+  background: radial-gradient(ellipse at center, #225c46, #10372c 72%, #0b2a22);
+  box-shadow: inset 0 0 0 1px #78977a55, inset 0 0 32px #031a1380;
+}
+.duel-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  max-width: 34rem;
+  margin: auto;
+}
+.duel-caption { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #c4dacd; }
+.duel-stack { font-size: .85rem; color: #c4dacd; overflow-wrap: anywhere; }
+.duel-stack b { color: white; }
+.duel-board { display: grid; justify-items: center; gap: .45rem; margin: 1rem 0; padding: 1rem 0; border-block: 1px solid #b3d2bc33; text-align: center; }
+.duel-pot { display: inline-flex; align-items: baseline; gap: .5rem; color: #f6d381; }
+.duel-pot strong { font-size: 1.65rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.duel-cards, .duel-backs { display: flex; gap: clamp(3px, 1vw, 8px); }
+.duel-cards > * { width: clamp(32px, 10vw, 64px); aspect-ratio: 226 / 314; border-radius: 5px; }
+.duel-cards img { box-shadow: 0 3px 8px #041a1655; }
+.duel-slot { background: #082c223b; border: 1px dashed #96c8aa6b; }
+.duel-backs span { display: grid; place-items: center; width: 29px; height: 40px; border: 2px solid #d6c597; border-radius: 4px; color: #e4cc8f; background: repeating-linear-gradient(45deg,#234c40 0 2px,#305c4c 2px 4px); }
+.duel-actions { padding: clamp(14px, 3vw, 24px); border: 1px solid var(--color-line); border-radius: 1.25rem; background: var(--color-surface); }
+.duel-controls { display: grid; grid-template-columns: 1fr auto; gap: .75rem; }
+.duel-raise { display: grid; grid-column: 1/-1; grid-template-columns: 1fr 5rem; align-items: center; gap: .75rem; min-width: 0; border-top: 1px solid var(--color-line); padding-top: 1rem; }
+.duel-raise input { min-width: 0; border: 1px solid #587364; border-radius: .5rem; padding: .45rem; background: var(--color-bg); text-align: center; }
+.duel-presets { display: flex; gap: .4rem; grid-column: 1/-1; }
+.duel-presets button { flex: 1; padding: .5rem; border: 1px solid #3e574b; border-radius: .5rem; font-size: .85rem; }
+.duel-presets button:hover:enabled { border-color: var(--color-gold); }
+.duel-raise > button, .duel-raise > p { grid-column: 1/-1; }
+@media (min-width: 640px) {
+  .duel-raise { grid-template-columns: auto 5rem 1fr auto; }
+  .duel-presets, .duel-raise > button { grid-column: auto; }
+}

@@ -18,8 +18,9 @@ model User {
   passwordHash String?
   name String
   wallet Wallet?
-  bets Bet[]
   role UserRole @default(PLAYER)
+  performedAdjustments BalanceAdjustment[] @relation("AdjustmentActor")
+  receivedAdjustments BalanceAdjustment[] @relation("AdjustmentPlayer")
   hostedDuels Duel[] @relation("DuelHost")
   joinedDuels Duel[] @relation("DuelGuest")
   pokerAnalyses PokerAnalysis[]
@@ -33,42 +34,8 @@ model Wallet {
   userId       String @unique @db.Uuid
   balanceCents Int    @default(0)
   user         User   @relation(fields: [userId], references: [id])
-  entries WalletEntry[]
 
   @@map("wallets")
-}
-
-model Bet {
-  id           String @id @default(uuid()) @db.Uuid
-  userId       String @db.Uuid
-  amountCents Int
-  createdAt         DateTime @default(now())
-  user         User   @relation(fields: [userId], references: [id])
-  walletEntry WalletEntry?
-
-  idempotencyKey String? @db.Uuid
-  gameRequestHash String?
-  gameResult Json?
-  payoutCents Int @default(0)
-
-  @@unique([userId, idempotencyKey])
-
-  @@map("bets")
-}
-
-model WalletEntry {
-  id                String   @id @default(uuid()) @db.Uuid
-  walletId          String   @db.Uuid
-  betId             String   @unique @db.Uuid
-  amountCents       Int
-  payoutCents       Int      @default(0)
-  balanceAfterCents Int
-  createdAt         DateTime @default(now())
-
-  wallet Wallet @relation(fields: [walletId], references: [id])
-  bet    Bet    @relation(fields: [betId], references: [id])
-
-  @@map("wallet_entries")
 }
 
 enum UserRole {
@@ -135,4 +102,19 @@ model Duel {
   guest User? @relation("DuelGuest", fields: [guestId], references: [id], onDelete: Restrict)
 
   @@map("duels")
+}
+
+model BalanceAdjustment {
+  id String @id @db.Uuid
+  playerId String @db.Uuid
+  actorId String @db.Uuid
+  delta Int
+  reason String
+  before Int
+  after Int
+  createdAt DateTime @default(now())
+  actor User @relation("AdjustmentActor", fields: [actorId], references: [id], onDelete: Restrict)
+  player User @relation("AdjustmentPlayer", fields: [playerId], references: [id], onDelete: Restrict)
+  @@index([playerId, createdAt])
+  @@map("balance_adjustments")
 }

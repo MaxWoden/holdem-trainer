@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: fishka
+      POSTGRES_PASSWORD: fishka_local
+      POSTGRES_DB: fishka_dev
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  local-admin:
+    image: postgres:17
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: fishka
+      PGPASSWORD: fishka_local
+      PGDATABASE: fishka_dev
+    volumes:
+      - ./docker/local-admin.sql:/seed/local-admin.sql:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until psql -Atc "SELECT EXISTS (SELECT FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'role')" | grep -qx t; do
+          sleep 2
+        done
+        exec psql -v ON_ERROR_STOP=1 -f /seed/local-admin.sql
+
+volumes:
+  postgres_data:

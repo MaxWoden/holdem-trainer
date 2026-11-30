@@ -118,6 +118,10 @@ export async function register(
     return { ok: false, message: parsed.error.issues[0].message };
   }
 
+  if (parsed.data.password !== formData.get("confirmPassword")) {
+    return { ok: false, message: "Пароли не совпадают" };
+  }
+
   let response: Response;
   try {
     response = await postAuth("/auth/register", parsed.data);

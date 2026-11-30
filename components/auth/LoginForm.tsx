@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { login, type AuthFormResult } from "@/app/_actions/auth";
+import { PasswordField } from "./PasswordField";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 
 const initialState: AuthFormResult = { ok: false, message: "" };
@@ -12,11 +13,11 @@ export function LoginForm({ invite }: { invite: string }) {
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-3 rounded-card border border-line bg-surface p-6"
+      className="auth-form"
     >
       <input type="hidden" name="invite" value={invite} />
-      <label htmlFor="email" className="text-sm text-muted">
-        Email
+      <label htmlFor="email" className="text-sm text-ink">
+        Электронная почта
       </label>
       <input
         id="email"
@@ -24,20 +25,10 @@ export function LoginForm({ invite }: { invite: string }) {
         type="email"
         autoComplete="email"
         required
-        className="rounded-lg border border-line bg-bg px-4 py-2 text-ink"
+        className="auth-input"
       />
 
-      <label htmlFor="password" className="text-sm text-muted">
-        Пароль
-      </label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        required
-        className="rounded-lg border border-line bg-bg px-4 py-2 text-ink"
-      />
+      <PasswordField name="password" label="Пароль" autoComplete="current-password" />
 
       <SubmitButton pendingText="Входим...">Войти</SubmitButton>
 

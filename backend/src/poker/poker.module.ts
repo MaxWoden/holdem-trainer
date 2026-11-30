@@ -168,38 +168,47 @@ class PokerController {
       omit: { userId: true },
     });
     if (!row) throw new NotFoundException();
-    return { ...row, hands: {
+    const review = row.duelId && row.player1.length && row.player2.length
+      ? await this.findFinishedDuel(row.duelId, req.user.userId)
+      : null;
+    return { ...row, runout: row.duelId ? review?.runout ?? [] : undefined, hands: {
       player1: row.player1.length ? describeHand(row.player1, row.flop) : null,
       player2: row.player2.length ? describeHand(row.player2, row.flop) : null,
     } };
   }
 
-  private async finishedDuel(id: string, userId: string, allowHidden = false) {
+  private async findFinishedDuel(id: string, userId: string, allowHidden = false) {
     if (!z.uuid().safeParse(id).success) throw new NotFoundException();
     const room = await this.prisma.duel.findFirst({
       where: { id, OR: [{ hostId: userId }, { guestId: userId }], outcome: { not: null } },
-      select: { cards: true, outcome: true, hostId: true, betting: true },
+      select: { cards: true, outcome: true, hostId: true, betting: true, street: true, hostDecision: true, guestDecision: true },
     });
-    if (!room?.outcome) throw new NotFoundException();
+    if (!room?.outcome) return null;
     const state = room.betting ? z.object({showdown:z.boolean(),boardSize:z.number()}).parse(room.betting) : null;
     const hidden = state && !state.showdown;
-    if (state && (state.boardSize < 3 || (hidden && !allowHidden))) throw new NotFoundException();
+    if (state && (state.boardSize < 3 || (hidden && !allowHidden))) return null;
+    const legacyShowdown = room.hostDecision === "CONTINUE" && room.guestDecision === "CONTINUE";
+    const boardSize = state?.boardSize ?? (legacyShowdown ? 5 : room.street);
     const host = room.hostId === userId;
     return { player1: hidden && !host ? [] : room.cards.slice(0,2), player2: hidden && host ? [] : room.cards.slice(2,4),
-      flop: room.cards.slice(4, 7), duelOutcome: room.outcome, yourPlayer: room.hostId === userId ? 1 : 2 };
+      flop: room.cards.slice(4, 7), runout: room.cards.slice(7, 4 + boardSize), duelOutcome: room.outcome, yourPlayer: room.hostId === userId ? 1 : 2 };
   }
 
   @UseGuards(JwtAuthGuard)
   @Get("duels/:id/review")
-  review(@Param("id") id: string, @Req() req: { user: { userId: string } }) {
-    return this.finishedDuel(id, req.user.userId);
+  async review(@Param("id") id: string, @Req() req: { user: { userId: string } }) {
+    const review = await this.findFinishedDuel(id, req.user.userId);
+    if (!review) throw new NotFoundException();
+    return review;
   }
 
   @UseGuards(JwtAuthGuard)
   @Post("duels/:id/review")
   async saveReview(@Param("id") id: string, @Req() req: { user: { userId: string } }) {
     const userId = req.user.userId;
-    const { player1, player2, flop, duelOutcome } = await this.finishedDuel(id, userId, true);
+    const review = await this.findFinishedDuel(id, userId, true);
+    if (!review) throw new NotFoundException();
+    const { player1, player2, flop, duelOutcome } = review;
     const counts = player1.length && player2.length ? this.poker.odds({ player1, player2, flop }).counts :
       {player1Wins:0,player2Wins:0,ties:0};
     await this.prisma.pokerAnalysis.createMany({data:{duelId:id,player1,player2,flop,duelOutcome,userId,...counts},skipDuplicates:true});

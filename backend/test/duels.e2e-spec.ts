@@ -133,7 +133,8 @@ it("delivers private flops and settles concurrent decisions once", async () => {
       const {id: record} = await saved.json();
       const historyPath = "/poker/history/" + record;
       const detail = await (await request(historyPath, seat)).json();
-      expect(detail).toMatchObject({ flop: review.flop, duelOutcome: expected });
+      expect(review.runout).toEqual(final.board.slice(3));
+      expect(detail).toMatchObject({ flop: review.flop, runout: final.board.slice(3), duelOutcome: expected });
       expect(detail.player1Wins + detail.player2Wins + detail.ties).toBe(990);
       expect((await request(historyPath, 1 - seat)).status).toBe(404);
     }

@@ -1,5 +1,4 @@
 import "dotenv/config";
-import type { PrismaService } from "../../src/prisma/prisma.service.js";
 
 
 export function getTestDatabaseUrl(): string {
@@ -29,13 +28,4 @@ export function getTestDatabaseUrl(): string {
   }
 
   return databaseUrl.href;
-}
-
-export function deleteTestPlayer(prisma: PrismaService, email: string) {
-  return prisma.$transaction([
-    prisma.walletEntry.deleteMany({ where: { wallet: { user: { email } } } }),
-    prisma.bet.deleteMany({ where: { user: { email } } }),
-    prisma.wallet.deleteMany({ where: { user: { email } } }),
-    prisma.user.deleteMany({ where: { email } }),
-  ]);
 }

@@ -10,7 +10,7 @@ async function MainActions() {
   const user = await getCurrentUser();
   if (user) {
     return <Link className={buttonClass()} href={roleHome(user.role)}>
-      {user.role === "PLAYER" ? "Открыть анализатор" : "Перейти к играм"}
+      {user.role === "PLAYER" ? "Открыть анализатор" : "Открыть панель управления"}
     </Link>;
   }
   if (await hasRefreshSession()) return null;

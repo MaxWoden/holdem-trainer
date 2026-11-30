@@ -29,5 +29,5 @@ export async function getCurrentUser() {
 }
 
 export function roleHome(role: "PLAYER" | "MANAGER" | "ADMIN") {
-  return role === "PLAYER" ? "/poker-analysis" : "/games";
+  return role === "PLAYER" ? "/poker-analysis" : "/admin";
 }

@@ -3,7 +3,7 @@
 import { duelResults, type DuelOutcome } from "@/lib/duel-outcome";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { calculateOdds, saveAnalysis } from "./actions";
 
 const suits = { s: "♠", h: "♥", d: "♦", c: "♣" };
@@ -21,8 +21,30 @@ const handGroups = [
 ];
 const percent = new Intl.NumberFormat("ru-RU", { style: "percent", maximumFractionDigits: 2 });
 
-export default function PokerAnalysis({ initialCards, duelId, outcome, yourPlayer }: { initialCards: string[]; duelId?: string; outcome?: DuelOutcome | null; yourPlayer?: number }) {
+type AnalysisProps = {
+  initialCards: string[];
+  runout?: string[];
+  duelId?: string;
+  outcome?: DuelOutcome | null;
+  yourPlayer?: number;
+  restartable?: boolean;
+};
+
+export default function PokerAnalysis(props: AnalysisProps) {
+  const [session, setSession] = useState(0);
+  const { restartable } = props;
+
+  // Next.js hides cached routes. Start a fresh review when this one is reopened.
+  useLayoutEffect(() => () => {
+    if (restartable) setSession(previous => previous + 1);
+  }, [restartable]);
+
+  return <AnalysisSession key={session} {...props} />;
+}
+
+function AnalysisSession({ initialCards, runout, duelId, outcome, yourPlayer, restartable }: AnalysisProps) {
   const [cards, setCards] = useState(initialCards);
+  const [replaying, setReplaying] = useState(runout !== undefined);
   const [result, setResult] = useState<Awaited<ReturnType<typeof calculateOdds>> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +58,11 @@ export default function PokerAnalysis({ initialCards, duelId, outcome, yourPlaye
   const groups = [...handGroups, { title: stage, slots: cards.slice(4).map((_, i) => i + 4) }];
 
   function reveal() {
+    if (replaying) {
+      const nextCard = runout?.[cards.length - 7];
+      if (nextCard) changeDeal([...cards, nextCard], true);
+      return;
+    }
     const available = deck.filter(card => !cards.includes(card));
     const next = [...cards, available[Math.floor(Math.random() * available.length)]];
     changeDeal(next);
@@ -46,7 +73,7 @@ export default function PokerAnalysis({ initialCards, duelId, outcome, yourPlaye
     setBusy(true);
     setError("");
     try {
-      await saveAnalysis(cards, original ? duelId : undefined);
+      await saveAnalysis(cards, replaying ? duelId : undefined);
       setSaved(true);
     } catch {
       setError("Не удалось сохранить раздачу. Проверь, что ты вошёл в аккаунт.");
@@ -55,7 +82,8 @@ export default function PokerAnalysis({ initialCards, duelId, outcome, yourPlaye
     }
   }
 
-  function changeDeal(next: string[]) {
+  function changeDeal(next: string[], keepReplay = false) {
+    setReplaying(keepReplay);
     setCards(next);
     setSaved(false);
     setHighlight(null);
@@ -83,6 +111,9 @@ export default function PokerAnalysis({ initialCards, duelId, outcome, yourPlaye
       </section>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted">Нажми на карту, чтобы заменить её.</p>
+        {restartable && !original && <button type="button" disabled={busy}
+          className="rounded-lg px-3 py-2 text-gold underline"
+          onClick={() => changeDeal(initialCards, runout !== undefined)}>Начать разбор заново</button>}
         <button type="button" disabled={busy} onClick={() => changeDeal(randomDeal())}
           className="rounded-lg border border-gold/60 px-4 py-2 font-semibold text-gold">Раздать случайно</button>
       </div>
@@ -131,7 +162,7 @@ export default function PokerAnalysis({ initialCards, duelId, outcome, yourPlaye
         setError("");
         setAttempt(value => value + 1);
       }}>Повторить расчёт</button>}
-      {result && cards.length < 9 && <button type="button" disabled={busy} onClick={reveal}
+      {result && cards.length < 9 && (!replaying || runout?.[cards.length - 7]) && <button type="button" disabled={busy} onClick={reveal}
         className="ml-3 rounded-lg border border-gold/60 px-4 py-3 text-gold">
         {cards.length === 7 ? "Открыть тёрн" : "Открыть ривер"}
       </button>}

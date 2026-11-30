@@ -11,7 +11,7 @@ export function NavLinks({ manager }: { manager: boolean }) {
 
   return (
     <nav className="flex gap-1 overflow-x-auto text-sm">
-      {NAV_ITEMS.filter(item => manager || item.href === "/duels" || item.href.startsWith("/poker-")).map((item) => {
+      {NAV_ITEMS.filter(item => manager || item.href === "/leaderboard" || item.href === "/duels" || item.href.startsWith("/poker-")).map((item) => {
         const active =
           (item.href === "/poker-history" && pathname.startsWith("/history/")) || pathname === item.href || pathname.startsWith(`${item.href}/`);
 

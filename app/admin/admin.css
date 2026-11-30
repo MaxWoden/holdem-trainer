@@ -1,0 +1,127 @@
+.staff-panel {
+  --staff-fill: linear-gradient(115deg, #18362d, #111e1a 75%);
+  color: var(--color-ink);
+}
+.staff-header, .staff-filters, .staff-profile dl, .staff-empty, .staff-round {
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+}
+.staff-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--staff-fill);
+}
+.staff-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr) auto;
+  align-items: end;
+  gap: 1rem;
+  background: var(--color-surface);
+}
+.staff-filters label, .staff-wallet label {
+  display: grid;
+  min-width: 0;
+  gap: .5rem;
+  color: var(--color-muted);
+  font-size: .875rem;
+}
+/* Keep the control edge aligned with its action button. */
+.staff-panel .auth-input, .staff-filters button {
+  box-sizing: border-box;
+  height: 3rem;
+  border-radius: .75rem;
+}
+.staff-panel .auth-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #466054;
+  padding: 0 .9rem;
+  background-color: #0c1914;
+  color: #edf3ef;
+  font: inherit;
+  font-size: 1rem;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.staff-panel .auth-input::placeholder { color: #93a79c; }
+.staff-panel select.auth-input {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.7rem;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-size: 5px 5px;
+  background-position: calc(100% - 20px) center, calc(100% - 15px) center;
+  background-repeat: no-repeat;
+}
+.staff-panel .auth-input:focus {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+  border-color: var(--color-gold);
+}
+.staff-panel .auth-input:disabled { opacity: .65; cursor: default; }
+.staff-wallet { gap: 1.25rem; padding: clamp(1rem, 3vw, 1.6rem); }
+.staff-wallet fieldset { min-width: 0; gap: 1rem; }
+.staff-wallet-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.staff-profile summary { border-radius: .5rem; }
+@media (hover: hover) {
+  .staff-panel .auth-input:enabled:hover { border-color: #91ac9e; background-color: #14231c; }
+  .staff-panel .auth-input:focus:hover { border-color: var(--color-gold); }
+  .staff-profile summary:hover, .staff-panel a.text-gold:hover { color: #ffe39b; }
+  .staff-profile a.block:hover, .staff-tables a.block:hover {
+    border-color: var(--color-gold);
+    box-shadow: inset 3px 0 var(--color-gold);
+  }
+}
+.staff-directory table { table-layout: fixed; }
+.staff-directory th:first-child { width: 50%; }
+.staff-directory th:last-child { width: 20%; }
+.staff-directory :is(th, td) { padding-inline: clamp(.65rem, 2vw, 1.25rem); }
+.staff-directory th { font-size: .8rem; font-weight: 600; }
+.staff-directory td { padding-block: .85rem; overflow-wrap: anywhere; }
+.staff-directory tbody tr:is(:hover, :focus-within) { background: var(--color-surface-2); }
+.staff-directory td a { font-weight: 600; text-decoration: none; }
+.staff-directory td a:hover { text-decoration: underline; }
+.staff-role {
+  display: inline-block;
+  max-width: 100%;
+  padding: .18rem .55rem;
+  border-radius: .45rem;
+  background: #22362f;
+  color: #cce4d7;
+  font-size: .8rem;
+}
+.staff-role[data-role="MANAGER"] { color: #bcdef3; background: #20323c; }
+.staff-role[data-role="ADMIN"] { color: #f5d481; background: #392f1e; }
+.staff-pages { display: flex; justify-content: space-between; align-items: center; }
+.staff-pages a { color: var(--color-gold); text-decoration: underline; }
+.staff-profile dl, .staff-round { background: var(--staff-fill); }
+.staff-profile dt { color: var(--color-muted); }
+.staff-profile dd { min-width: 0; }
+.staff-profile summary { cursor: pointer; padding-block: .65rem; }
+.staff-wallet, .staff-empty { background: var(--color-bg); }
+.staff-wallet fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.staff-wallet label:last-child { grid-column: 1 / -1; }
+.staff-wallet [role="status"]:empty { display: none; }
+.staff-tables > a[href^="/admin/tables/"] { overflow-wrap: anywhere; background: var(--staff-fill); }
+.staff-tables strong + p, .staff-empty { color: var(--color-muted); }
+.staff-panel :is(a, button, summary):focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .staff-filters { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; }
+  .staff-filters label:first-child { grid-column: 1 / -1; }
+  .staff-directory th:first-child { width: 44%; }
+  .staff-profile { padding: 1rem; }
+  .staff-profile dl { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); column-gap: .6rem; }
+}
+
+@media (max-width: 480px) {
+  .staff-wallet fieldset, .staff-filters { grid-template-columns: minmax(0, 1fr); }
+  .staff-wallet-actions > button { flex: 1 1 auto; }
+  .staff-directory :is(th, td) { padding-inline: .5rem; }
+}
+@media (forced-colors: active) {
+  .staff-panel select.auth-input { appearance: auto; }
+}
