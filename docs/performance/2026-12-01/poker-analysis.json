@@ -1,0 +1,37 @@
+{
+  "route": "/poker-analysis",
+  "build": "jXSM8vY_UcvPm173HznTo",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "lighthouse": "13.6.0",
+  "profile": "mobile",
+  "throttling": "simulate",
+  "rows": [
+    {
+      "fcp": 758.4676999999999,
+      "lcp": 758.4676999999999,
+      "tbt": 159.76614999999993,
+      "cls": 0,
+      "jsGzipBytes": 167804,
+      "jsFiles": 12,
+      "tableComponentCalls": 2
+    },
+    {
+      "fcp": 757.5627999999999,
+      "lcp": 757.5627999999999,
+      "tbt": 17,
+      "cls": 0.1369449648789655,
+      "jsGzipBytes": 165424,
+      "jsFiles": 10,
+      "tableComponentCalls": 2
+    },
+    {
+      "fcp": 758.258,
+      "lcp": 758.258,
+      "tbt": 18,
+      "cls": 0.1369449648789655,
+      "jsGzipBytes": 167804,
+      "jsFiles": 12,
+      "tableComponentCalls": 2
+    }
+  ]
+}

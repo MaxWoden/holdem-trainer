@@ -1,9 +1,7 @@
 import {
   ExecutionContext,
   Injectable,
-  NotFoundException,
 } from "@nestjs/common";
-import { AuthGuard } from "@nestjs/passport";
 import { Reflector } from "@nestjs/core";
 import { UserRole } from "../generated/prisma/enums.js";
 import { ROLES_KEY } from "./roles.decorator.js";

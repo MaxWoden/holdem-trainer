@@ -75,6 +75,10 @@ In development, Next.js uses `http://127.0.0.1:3001` for the NestJS API by defau
 
 Create a player with `POST /auth/register`, then sign in with `POST /auth/login`.
 
+## Тесты интерфейса
+
+Из корня проекта запустите `npm ci`, затем `npm test`. Vitest и React Testing Library проверяют повторный разбор сохранённой раздачи и восстановление после ошибки расчёта. Серверные действия в этих сценариях заменены тестовыми ответами. Для проверки самого алгоритма и HTTP API запустите `npm --prefix backend run test:all` после настройки отдельной тестовой базы по инструкции ниже.
+
 ## Backend Tests
 
 Run the test commands from `backend`:
@@ -117,7 +121,7 @@ With a local PostgreSQL URL, the tests automatically select `fishka_test` using 
 | `npm run dev:backend` | Start the NestJS development server |
 | `npm run build` | Build for production          |
 | `npm run start` | Run the production build      |
-| `npm run lint`  | Lint the project with ESLint  |
+| `npm run lint`  | ESLint для Next.js, NestJS и тестов. Любое предупреждение завершает проверку с ошибкой.  |
 
 ## Project Structure
 
@@ -133,3 +137,7 @@ Hand analysis, saved hands, rules, heads-up duels, chip rankings, and staff tool
 ## Disclaimer
 
 This is an educational project. No real money is involved.
+
+## Автоматические проверки
+
+Каждый push в `main` запускает [CI](.github/workflows/ci.yml) в GitHub Actions. Параллельно выполняются две задачи: ESLint всего проекта и тесты React в первой, тесты NestJS в другой. Для серверных тестов GitHub запускает отдельный PostgreSQL 17 и применяет миграции к пустой базе `fishka_test`. Результаты и журналы доступны во вкладке Actions → CI.

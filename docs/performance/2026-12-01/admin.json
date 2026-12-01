@@ -1,0 +1,43 @@
+{
+  "route": "/admin",
+  "build": "jXSM8vY_UcvPm173HznTo",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "lighthouse": "13.6.0",
+  "profile": "mobile",
+  "throttling": "simulate",
+  "rows": [
+    {
+      "fcp": 909.9739999999999,
+      "lcp": 3034.9090000000006,
+      "tbt": 36,
+      "cls": 0.02429949108926386,
+      "jsGzipBytes": 158154,
+      "jsFiles": 10,
+      "visibleRows": 3,
+      "filterMs": 331,
+      "openCardMs": 331
+    },
+    {
+      "fcp": 906.8599999999999,
+      "lcp": 3624.009999999999,
+      "tbt": 69,
+      "cls": 0.02429949108926386,
+      "jsGzipBytes": 158154,
+      "jsFiles": 10,
+      "visibleRows": 3,
+      "filterMs": 75,
+      "openCardMs": 335
+    },
+    {
+      "fcp": 907.3127,
+      "lcp": 3625.5944500000014,
+      "tbt": 46,
+      "cls": 0.02429949108926386,
+      "jsGzipBytes": 158154,
+      "jsFiles": 10,
+      "visibleRows": 3,
+      "filterMs": 371,
+      "openCardMs": 332
+    }
+  ]
+}
