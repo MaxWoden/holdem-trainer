@@ -58,37 +58,34 @@ export function DuelTable({id}: {id: string}) {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState<{round:string;record:string}|null>(null);
-  const [generation, refresh] = useState(0);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
-    let stream: EventSource | undefined;
-    let sequence = 0;
-    let subscribed = "";
+    if (busy || login) return;
+    let timer: ReturnType<typeof setTimeout>;
     async function load() {
-      const seq = ++sequence;
       try {
-        const res = await fetch(path, {signal: controller.signal, cache:"no-store"});
-        if (seq !== sequence || controller.signal.aborted) return;
-        if (res.status === 401) { setLogin(true); stream?.close(); return; }
-        if (res.status === 404) { setLogin(false); setRoom(null); setInvite(true); return; }
+        const res = await fetch(path, {signal: controller.signal, cache: "no-store"});
+        if (controller.signal.aborted) return;
+        if (res.status === 401) { setLoadError(""); setLogin(true); return; }
+        if (res.status === 404) { setLoadError(""); setRoom(null); setInvite(true); return; }
         if (!res.ok) throw new Error();
         const state: Room = await res.json();
-        if (seq !== sequence || controller.signal.aborted) return;
-        setRoom(state); setLogin(false); setInvite(false); setError("");
-        if (state.left || state.otherLeft) { stream?.close(); return; }
-        if (!stream || subscribed !== state.id) {
-          stream?.close();
-          subscribed = state.id;
-          stream = new EventSource("/api/duels/" + state.id + "/stream");
-          stream.onmessage = () => { void load(); };
-          stream.onerror = () => setError("Восстанавливаем связь со столом…");
-        }
-      } catch { if (!controller.signal.aborted) setError("Не удалось загрузить комнату"); }
+        if (controller.signal.aborted) return;
+        setRoom(state);
+        setInvite(false);
+        setLoadError("");
+        if (state.left || state.otherLeft) return;
+      } catch {
+        if (controller.signal.aborted) return;
+        setLoadError("Не удалось обновить стол. Повторяем запрос…");
+      }
+      timer = setTimeout(load, 2500);
     }
     void load();
-    return () => { controller.abort(); stream?.close(); };
-  }, [path, generation]);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [path, busy, login]);
 
   async function post(action: string, decision?: Choice, amount?: number) {
     setBusy(true); setError("");
@@ -107,7 +104,7 @@ export function DuelTable({id}: {id: string}) {
         return;
       }
       router.refresh();
-      setRoom(await res.json()); setInvite(false); refresh(v => v + 1);
+      setRoom(await res.json()); setInvite(false);
     } catch { setError("Нет связи с сервером"); }
     finally { setBusy(false); }
   }
@@ -180,6 +177,6 @@ export function DuelTable({id}: {id: string}) {
           <button className={button} disabled={busy} onClick={() => post("decision","FOLD")}>Пас</button></div></div>}
       </>}
     {room && !room.left && room.result && <button className={buttonClass({variant:"ghost"})} disabled={busy} onClick={()=>post("leave")}>Выйти со стола · вернуть {room.stack} фишек</button>}
-    {error && <p role="alert">{error}</p>}
+    {(error || loadError) && <p role="alert">{error || loadError}</p>}
   </section>;
 }

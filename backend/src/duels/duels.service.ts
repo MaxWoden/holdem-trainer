@@ -1,6 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomInt, randomUUID } from "node:crypto";
-import { Subject, filter, map, startWith } from "rxjs";
 import type { Prisma } from "../generated/prisma/client.js";
 import { bestHand, describeHand } from "../poker/poker.module.js";
 import { PrismaService } from "../prisma/prisma.service.js";
@@ -63,7 +62,6 @@ function view(room: Room, user: string) {
 @Injectable()
 export class DuelsService {
   constructor(private readonly prisma: PrismaService) {}
-  private readonly changes = new Subject<string>();
 
   private async debit(tx: Prisma.TransactionClient, userId: string) {
     const debit = await tx.wallet.updateMany({
@@ -117,12 +115,11 @@ export class DuelsService {
         ...(betting && {betting, startedAt:new Date(), hostStack:room.hostStack - betting.HOST, guestStack:BUY_IN - betting.GUEST, bank:3}),
       }});
     });
-    this.changes.next(id);
     return this.get(id, user);
   }
 
   async leave(id: string, user: string) {
-    const result = await this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async tx => {
       const room = await this.lock(tx,id);
       const host = user === room.hostId;
       if (!host && user !== room.guestId) throw new NotFoundException();
@@ -143,12 +140,10 @@ export class DuelsService {
       },include});
       return view(updated,user);
     });
-    this.changes.next(id);
-    return result;
   }
 
   async rematch(id: string, user: string, topUp: boolean) {
-    const result = await this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async tx => {
       const room = await this.lock(tx,id);
       const host = room.hostId === user;
       if (!host && room.guestId !== user) throw new NotFoundException();
@@ -174,8 +169,6 @@ export class DuelsService {
         cards:deal(),startedAt:new Date(),betting,bank:3}});
       return view(await tx.duel.update({where:{id},data:{nextId:next.id,hostReady:true,guestReady:true,hostStack:0,guestStack:0},include}),user);
     });
-    this.changes.next(id);
-    return result;
   }
 
   async get(id: string, user: string) {
@@ -193,7 +186,7 @@ export class DuelsService {
   }
 
   async decide(id: string, user: string, choice: unknown, street: unknown = 3, revision?: unknown, amount?: unknown) {
-    const result = await this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM duels WHERE id = ${id}::uuid FOR UPDATE`;
       const room = await tx.duel.findUnique({where: {id}, include});
       if (!room || (room.hostId !== user && room.guestId !== user)) throw new NotFoundException();
@@ -233,12 +226,5 @@ export class DuelsService {
       const updated = await tx.duel.update({where: {id}, data: {cards, hostStack, guestStack, bank, [field]: choice, outcome}, include});
       return view(updated, user);
     });
-    this.changes.next(id);
-    return result;
-  }
-
-  async events(id: string, user: string) {
-    await this.get(id, user);
-    return this.changes.pipe(filter(roomId => roomId === id), startWith(id), map(() => ({data: "refresh"})));
   }
 }

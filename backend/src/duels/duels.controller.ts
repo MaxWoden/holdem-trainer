@@ -1,4 +1,4 @@
-import { BadRequestException, Headers, Body, Sse, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Headers, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from "@nestjs/common";
 import { z } from "zod";
 import { ApiBearerAuth } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
@@ -49,11 +49,6 @@ export class DuelsController {
   @HttpCode(200)
   decide(@Param("id", ParseUUIDPipe) id: string, @Body("decision") decision: unknown, @Body("street") street: unknown, @Body("revision") revision: unknown, @Body("amount") amount: unknown, @Req() req: PlayerRequest) {
     return this.duels.decide(id, req.user.userId, decision, street, revision, amount);
-  }
-
-  @Sse(":id/stream")
-  stream(@Param("id", ParseUUIDPipe) id: string, @Req() req: PlayerRequest) {
-    return this.duels.events(id, req.user.userId);
   }
 
   @Get(":id")

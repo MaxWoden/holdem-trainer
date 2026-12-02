@@ -10,7 +10,7 @@ async function forward(request: Request, { params }: Context) {
   if (post && request.headers.get("origin") !== new URL(request.url).origin) return new Response(null, {status: 403});
   const valid = !path.length ? true : z.uuid().safeParse(id).success && (
     post ? path.length === 2 && (["ready","top-up","save"].includes(action ?? "") || action === "leave" || action === "join" || action === "decision")
-         : path.length === 1 || (path.length === 2 && action === "stream"));
+         : path.length === 1);
   if (!valid) return new Response(null, {status: 404});
   const response = await authenticatedNestFetch(action === "save" ? `/poker/duels/${id}/review` : path.length ? `/duels/${path.join("/")}` : "/duels", {
     ...(!path.length && post && request.headers.has("idempotency-key") && {headers: {"Idempotency-Key": request.headers.get("idempotency-key")!}}),
@@ -20,7 +20,7 @@ async function forward(request: Request, { params }: Context) {
   if (!response) return new Response(null, {status: 401});
   return new Response(response.body, {status: response.status, headers: {
     "Content-Type": response.headers.get("Content-Type") ?? "application/json",
-    "Cache-Control":"no-store, no-transform", "X-Accel-Buffering":"no",
+    "Cache-Control":"no-store",
   }});
 }
 

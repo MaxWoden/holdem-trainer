@@ -99,23 +99,7 @@ it("delivers private flops and settles concurrent decisions once", async () => {
         if (street < 5) expect((await request(path + "/decision", 0, "POST", host, street)).status).toBe(409);
       }
     } else {
-      const abort = new AbortController();
-      try {
-        const sse = await fetch(url + path + "/stream", {headers:{Authorization:"Bearer " + tokens[1]},signal:abort.signal});
-        expect(sse.headers.get("content-type")).toContain("text/event-stream");
-        const reader = sse.body!.getReader();
-        async function refreshEvent() {
-          let data = "";
-          while (!data.includes("data: refresh")) {
-            const chunk = await reader.read();
-            if (chunk.done) throw new Error("Stream ended");
-            data += new TextDecoder().decode(chunk.value);
-          }
-        }
-        await refreshEvent();
-        expect((await request(path + "/decision", 0, "POST", host)).status).toBe(200);
-        await refreshEvent();
-      } finally { abort.abort(); }
+      expect((await request(path + "/decision", 0, "POST", host)).status).toBe(200);
       const hidden = await (await request(path, 1)).json();
       expect(hidden).toMatchObject({opponentReady:true,decision:null,result:null,board:b.board});
       expect((await request(path + "/decision", 1, "POST", guest)).status).toBe(200);
