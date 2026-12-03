@@ -9,11 +9,23 @@ export function request(path: string, method = "GET", data?: object, init?: Requ
 }
 
 let renewal: Promise<Response> | undefined;
+let logoutPending = false;
+export async function endSession() {
+  logoutPending = true;
+  try {
+    // Let an active token rotation finish before revoking its new refresh token.
+    await renewal?.catch(() => undefined);
+    const response = await request("/session/logout", "POST");
+    if (!response.ok) throw new Error("Не удалось выйти");
+  } finally { logoutPending = false; }
+}
+
 export async function authenticatedRequest(path: string, method = "GET", data?: object, init?: RequestInit) {
   const first = await request(path, method, data, init);
-  if (first.status !== 401) return first;
+  if (first.status !== 401 || logoutPending) return first;
   renewal ??= request("/session/refresh", "POST").finally(() => { renewal = undefined; });
   const refreshed = await renewal;
+  if (refreshed.status === 401) window.dispatchEvent(new Event("fishka:session-expired"));
   return refreshed.ok ? request(path, method, data, init) : refreshed;
 }
 

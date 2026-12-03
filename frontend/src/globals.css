@@ -94,14 +94,14 @@ body {
 }
 
 @layer components {
-  .auth-form { @apply grid gap-2 text-sm text-ink; }
-  .auth-form > label:not(:first-of-type), .auth-form > div { @apply mt-2; }
+  .page-title { @apply font-display text-2xl font-bold leading-tight sm:text-3xl; }
+  .auth-form { @apply grid gap-4 rounded-card border border-line bg-surface p-5 text-sm text-ink sm:gap-5 sm:p-8; }
+  .auth-form > label { @apply grid gap-2; }
   .auth-input {
     @apply w-full min-w-0 rounded-lg border border-muted/45 bg-bg px-4 py-3 text-base text-ink focus-visible:border-gold focus-visible:outline-gold;
   }
   .auth-input[aria-invalid="true"] { @apply border-loss; }
 }
-.auth-form > button[type="submit"] { margin-top: .75rem; box-shadow: 0 3px 12px rgb(233 185 73 / 0.12); }
 
 @media (max-width: 63.99rem) {
   .site-header-inner {

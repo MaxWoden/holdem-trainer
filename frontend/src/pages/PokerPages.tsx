@@ -1,3 +1,4 @@
+import { buttonClass } from "@/components/ui/button";
 import { Load } from "../Load";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { AnalysisSession, type AnalysisProps } from "@/components/poker/AnalysisSession";
@@ -48,19 +49,19 @@ export function AnalysisPage() {
 }
 
 export function HistoryPage() {
-  return <section className="mx-auto max-w-3xl space-y-4"><h1>Мои раздачи</h1>
+  return <section className="mx-auto grid max-w-3xl gap-4 sm:gap-6"><h1 className="page-title">Мои раздачи</h1>
     <Load<SavedDeal[]> path="/poker/history">{rows => rows.length ? rows.map(row =>
       <Link key={row.id} to={"/history/" + row.id} className="block rounded-card hover:ring-1 hover:ring-gold"><SavedTable deal={row} /></Link>
-    ) : <p>Пока нет сохранённых раздач. <Link to="/poker-analysis">Разобрать первую раздачу</Link></p>}</Load>
+    ) : <p className="grid justify-items-start gap-2 rounded-card border border-line bg-surface p-5">Пока нет сохранённых раздач. <Link className="text-gold underline" to="/poker-analysis">Разобрать первую раздачу</Link></p>}</Load>
   </section>;
 }
 
 export function DetailPage() {
   const { id } = useParams();
-  return <section className="mx-auto max-w-3xl space-y-4"><Link to="/poker-history">← Мои раздачи</Link><h1>Сохранённая раздача</h1>
+  return <section className="mx-auto grid max-w-3xl gap-4 sm:gap-6"><Link className="justify-self-start text-sm text-muted underline underline-offset-4 hover:text-gold" to="/poker-history">← Мои раздачи</Link><h1 className="page-title">Сохранённая раздача</h1>
     <Load<DealDetail> key={id} path={"/poker/history/" + encodeURIComponent(id!)}>{row => <>
       <SavedTable deal={row} hands={row.hands} />
-      {row.player1.length && row.player2.length ? <Link to={"/poker-analysis?saved=" + row.id}>Открыть в анализаторе</Link>
+      {row.player1.length && row.player2.length ? <Link className={buttonClass({className: "justify-self-start"})} to={"/poker-analysis?saved=" + row.id}>Открыть в анализаторе</Link>
         : <p>Раздача завершилась пасом. Шансы против скрытой руки не вычислялись.</p>}
     </>}</Load>
   </section>;

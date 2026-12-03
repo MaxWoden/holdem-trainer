@@ -150,7 +150,7 @@ export function AnalysisSession({ initialCards, runout, duelId, outcome, yourPla
         setAttempt(value => value + 1);
       }}>Повторить расчёт</button>}
       {result && cards.length < 9 && (!replaying || runout?.[cards.length - 7]) && <button type="button" disabled={busy} onClick={reveal}
-        className="ml-3 rounded-lg border border-gold/60 px-4 py-3 text-gold">
+        className="rounded-lg border border-gold/60 px-4 py-3 text-gold">
         {cards.length === 7 ? "Открыть тёрн" : "Открыть ривер"}
       </button>}
       {error && <p role="alert">{error}</p>}
