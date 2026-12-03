@@ -24,6 +24,7 @@ export class AuthService {
 
     try {
       return await this.prisma.user.create({
+        select: { id: true, name: true, email: true, role: true },
         data: {
           name,
           email,

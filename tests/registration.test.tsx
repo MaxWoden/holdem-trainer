@@ -1,13 +1,16 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { RegisterForm } from "@/components/auth/RegisterForm";
-import { register } from "@/app/_actions/auth";
-
-vi.mock("@/app/_actions/auth", () => ({ register: vi.fn() }));
+import { MemoryRouter } from "react-router-dom";
+import { AuthPage } from "@/frontend/src/pages/AuthPage";
+import { request } from "@/frontend/src/session";
+vi.mock("@/frontend/src/session", () => ({ request:vi.fn() }));
+function RegisterForm() {
+  return <MemoryRouter><AuthPage register onLogin={vi.fn()}/></MemoryRouter>;
+}
 afterEach(cleanup);
 
 it("preserves the typed password when toggling visibility", () => {
-  render(<RegisterForm invite="" />);
+  render(<RegisterForm />);
   const field = screen.getByLabelText<HTMLInputElement>("Пароль");
   fireEvent.change(field, { target: { value: "eight-characters" } });
   fireEvent.click(screen.getAllByRole("button", { name: "Показать пароль" })[0]);
@@ -18,7 +21,7 @@ it("preserves the typed password when toggling visibility", () => {
 });
 
 it("blocks a mismatched confirmation and clears the error after correction", () => {
-  render(<RegisterForm invite="" />);
+  render(<RegisterForm />);
   const password = screen.getByLabelText<HTMLInputElement>("Пароль");
   const confirmation = screen.getByLabelText<HTMLInputElement>("Повторите пароль");
   fireEvent.input(password, { target: { value: "eight-characters" } });
@@ -26,7 +29,7 @@ it("blocks a mismatched confirmation and clears the error after correction", () 
   fireEvent.submit(confirmation.form!);
   expect(screen.getByRole("alert").textContent).toBe("Пароли не совпадают");
   expect(document.activeElement).toBe(confirmation);
-  expect(register).not.toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
   fireEvent.input(confirmation, { target: { value: password.value } });
   expect(screen.queryByRole("alert")).toBeNull();
 });

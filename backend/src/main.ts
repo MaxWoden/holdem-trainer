@@ -21,7 +21,7 @@ async function bootstrap() {
     SwaggerModule.createDocument(app, swaggerConfig),
   );
 
-  await app.listen(port, "127.0.0.1");
+  await app.listen(port, process.env.HOST ?? "127.0.0.1");
 }
 
 bootstrap().catch((error: unknown) => {

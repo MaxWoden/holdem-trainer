@@ -20,6 +20,7 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run build
       - run: npm test
 
   backend:
@@ -55,3 +56,19 @@ jobs:
       - run: npx --no-install prisma generate --config prisma7.config.ts
       - run: npx --no-install prisma migrate deploy --config prisma7.config.ts
       - run: npm run test:all
+
+  deploy:
+    name: Deploy after checks
+    needs: [frontend, backend]
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger backend and frontend deployments
+        env:
+          BACKEND_DEPLOY_HOOK: ${{ secrets.BACKEND_DEPLOY_HOOK }}
+          FRONTEND_DEPLOY_HOOK: ${{ secrets.FRONTEND_DEPLOY_HOOK }}
+        run: |
+          test -n "$BACKEND_DEPLOY_HOOK" && test -n "$FRONTEND_DEPLOY_HOOK" || exit 1
+          curl --proto '=https' --fail --silent --show-error --output /dev/null --request POST "$BACKEND_DEPLOY_HOOK"
+          curl --proto '=https' --fail --silent --show-error --output /dev/null --request POST "$FRONTEND_DEPLOY_HOOK"

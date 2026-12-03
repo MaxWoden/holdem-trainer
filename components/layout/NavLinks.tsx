@@ -1,13 +1,10 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router-dom";
 import { NAV_ITEMS } from "./nav-items";
 
 // Клиентский, потому что подсвечивает текущий раздел: адрес знает только
 // роутер в браузере (usePathname).
 export function NavLinks({ manager }: { manager: boolean }) {
-  const pathname = usePathname();
+  const pathname = useLocation().pathname;
 
   return (
     <nav className="flex gap-1 overflow-x-auto text-sm">
@@ -18,7 +15,7 @@ export function NavLinks({ manager }: { manager: boolean }) {
         return (
           <Link
             key={item.href}
-            href={item.href}
+            to={item.href}
             aria-current={active ? "page" : undefined}
             className={`whitespace-nowrap rounded-full px-3 py-1.5 transition-colors ${
               active ? "bg-gold/10 text-gold" : "text-muted hover:text-ink"

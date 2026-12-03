@@ -1,5 +1,4 @@
 import { duelResults } from "@/lib/duel-outcome";
-import Image from "next/image";
 import type { DealDetail, SavedDeal } from "@/lib/poker-history";
 
 const suits: Record<string, string> = { s: "♠", h: "♥", d: "♦", c: "♣" };
@@ -22,8 +21,9 @@ export function SavedTable({ deal, hands }: { deal: SavedDeal; hands?: DealDetai
     <div className="grid grid-cols-2 gap-4 rounded-xl bg-[#153e33] p-3 sm:p-5">
       {groups.map(group => <div key={group.title} className="min-w-0 space-y-2 last:col-span-2">
         <p className="text-sm font-medium text-white">{group.title}</p>
-        <div className="flex gap-1.5">{!group.cards.length && <span className="text-sm text-muted">Карты закрыты</span>}{group.cards.map(card => <Image key={card}
-          src={`/cards/${card.toUpperCase().replace("T", "0")}.png`} width={226} height={314} unoptimized
+        <div className="flex gap-1.5">{!group.cards.length && <span className="text-sm text-muted">Карты закрыты</span>}{group.cards.map(card =>
+          <img key={card}
+          src={`/cards/${card.toUpperCase().replace("T", "0")}.png`} width={226} height={314}
           className={hands ? "h-auto w-[min(14vw,78px)] rounded shadow" : "h-auto w-9 rounded shadow sm:w-11"}
           alt={(card[0] === "T" ? "10" : card[0]) + suits[card[1]]} />)}</div>
         {group.label && <p className="text-sm text-white">{group.label}</p>}
