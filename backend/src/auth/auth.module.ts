@@ -1,3 +1,4 @@
+import { BrowserSessionController } from "./browser-session.controller.js";
 import { Module } from '@nestjs/common';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -26,7 +27,7 @@ import { RolesGuard } from './roles.guard.js';
     },
   }),
 ],
-  controllers: [AuthController],
+  controllers: [AuthController, BrowserSessionController],
   providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard],
   exports: [JwtAuthGuard]
 })

@@ -16,6 +16,23 @@ services:
       retries: 15
       start_period: 10s
 
+  api:
+    profiles: [web]
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql://fishka:fishka_local@db:5432/fishka_dev
+
+  frontend:
+    profiles: [web]
+    build: .
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:8080:80"
+
   local-admin:
     image: postgres:17
     depends_on:

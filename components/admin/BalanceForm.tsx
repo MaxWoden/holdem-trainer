@@ -1,9 +1,9 @@
-"use client";
+
 import { useState } from "react";
-import { adjustBalance } from "@/app/admin/balance-action";
+import { authenticatedRequest } from "@/frontend/src/session";
 import { buttonClass } from "@/components/ui/button";
 
-export function BalanceForm({player, balance}: {player:string; balance:number}) {
+export function BalanceForm({player, balance, changed}: {player:string; balance:number; changed: () => void}) {
   const [change, setChange] = useState<{id:string; expected:number; delta:number; reason:string} | null>(null);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
@@ -21,7 +21,9 @@ export function BalanceForm({player, balance}: {player:string; balance:number}) 
     }
     setBusy(true);
     try {
-      const error = await adjustBalance(player, change);
+      const res = await authenticatedRequest("/admin/users/" + player + "/adjustments", "POST", change);
+      if (res.ok || res.status === 409) changed();
+      const error = res.ok ? "" : res.status === 409 ? "Баланс изменился. Проверь сумму ещё раз." : "Корректировка отклонена";
       setMessage(error || "Операция записана"); setChange(null);
       if (!error) form.reset();
     } catch { setMessage("Связь прервалась. Повтори подтверждение."); }

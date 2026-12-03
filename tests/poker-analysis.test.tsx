@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import PokerAnalysis from "@/app/poker-analysis/PokerAnalysis";
-import { calculateOdds } from "@/app/poker-analysis/actions";
-
-vi.mock("@/app/poker-analysis/actions", () => ({ calculateOdds: vi.fn(), saveAnalysis: vi.fn() }));
-
+import { AnalysisSession } from "@/components/poker/AnalysisSession";
+import type { AnalysisProps } from "@/components/poker/AnalysisSession";
+import type { OddsResult } from "@/lib/poker-analysis";
+const calculateOdds = vi.fn<(cards:string[]) => Promise<OddsResult>>();
+function PokerAnalysis(props:AnalysisProps) {
+  return <AnalysisSession {...props} calculateOdds={calculateOdds} saveAnalysis={vi.fn()} guideLink={null}/>;
+}
 const flop = ["Ah", "Kh", "Qc", "Qd", "2h", "7h", "Js"];
 const hand = { label: "Тестовая комбинация", cards: flop.slice(0, 5), comparisonRanks: [] };
 const result = {

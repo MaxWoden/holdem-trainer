@@ -1,0 +1,28 @@
+{
+  "route": "/poker-analysis",
+  "browser": "Chrome/158.0.8127.91",
+  "lighthouse": "13.6.0",
+  "profile": "mobile",
+  "rows": [
+    {
+      "first-contentful-paint": 922.9194,
+      "largest-contentful-paint": 922.9194,
+      "total-blocking-time": 183,
+      "cumulative-layout-shift": 0
+    },
+    {
+      "first-contentful-paint": 765.8663999999999,
+      "largest-contentful-paint": 765.8663999999999,
+      "total-blocking-time": 52,
+      "cumulative-layout-shift": 0.11140439879116767
+    },
+    {
+      "first-contentful-paint": 763.9173000000001,
+      "largest-contentful-paint": 763.9173000000001,
+      "total-blocking-time": 1.5,
+      "cumulative-layout-shift": 0.11140439879116767
+    }
+  ],
+  "jsGzipBytes": 115331,
+  "tableComponentCalls": 2
+}

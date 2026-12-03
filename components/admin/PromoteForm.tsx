@@ -1,11 +1,17 @@
-"use client";
+
 
 import { useActionState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { promotePlayer } from "@/app/admin/promote-action";
+import { authenticatedRequest } from "@/frontend/src/session";
 
-export function PromoteForm({ id }: { id: string }) {
-  const [error, action, pending] = useActionState(promotePlayer.bind(null, id), "");
+export function PromoteForm({ id, changed }: { id: string; changed: () => void }) {
+  const [error, action, pending] = useActionState(async () => {
+    try {
+      const res = await authenticatedRequest("/admin/users/" + id + "/promote", "POST");
+      if (res.ok) { changed(); return ""; }
+    } catch { return "Нет связи с сервером"; }
+    return "Не удалось назначить менеджера";
+  }, "");
   return <form action={action} onSubmit={event => {
     if (!window.confirm("Назначить этого игрока менеджером и разрешить ему управлять балансами игроков?")) {
       event.preventDefault();
