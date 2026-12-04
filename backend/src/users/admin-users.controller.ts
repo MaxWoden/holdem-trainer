@@ -1,9 +1,10 @@
-import { Body, Post, Req, ConflictException, Controller, Get, Header, NotFoundException, Param, ParseUUIDPipe, Query, UseGuards, BadRequestException } from "@nestjs/common";
+import { Body, Post, Req, ConflictException, Controller, ForbiddenException, Get, Header, NotFoundException, Param, ParseUUIDPipe, Query, UseGuards, BadRequestException } from "@nestjs/common";
 import { z } from "zod";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import { Roles } from "../auth/roles.decorator.js";
 import { PrismaService } from "../prisma/prisma.service.js";
+import type { UserRole } from "../generated/prisma/enums.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
 const fields = { id: true, name: true, email: true, role: true, wallet: { select: { balanceCents: true } } } as const;
@@ -49,6 +50,16 @@ export class AdminUsersController {
     return { role: "MANAGER" };
   }
 
+  @Post(":id/demote")
+  @Roles("ADMIN")
+  async demote(@Param("id", ParseUUIDPipe) id: string) {
+    const result = await this.prisma.user.updateMany({
+      where: { id, role: "MANAGER" }, data: { role: "PLAYER" },
+    });
+    if (!result.count) throw new ConflictException("Снять роль можно только с менеджера");
+    return { role: "PLAYER" };
+  }
+
   @Get(":id/adjustments")
   journal(@Param("id", ParseUUIDPipe) playerId: string) {
     return this.prisma.balanceAdjustment.findMany({
@@ -68,8 +79,18 @@ export class AdminUsersController {
     const { id, delta, reason, expected } = input.data;
     const actorId = req.user.userId;
     return this.prisma.$transaction(async tx => {
-      const players = await tx.$queryRaw<{id:string}[]>`SELECT id FROM users WHERE id = ${playerId}::uuid AND role = 'PLAYER' FOR UPDATE`;
-      if (!players.length) throw new BadRequestException("Корректировка доступна только для игрока");
+      const users = await tx.$queryRaw<{ id: string; role: UserRole }[]>`
+        SELECT id, role FROM users
+        WHERE id IN (${actorId}::uuid, ${playerId}::uuid)
+        ORDER BY id FOR UPDATE
+      `;
+      const actor = users.find(user => user.id === actorId);
+      const target = users.find(user => user.id === playerId);
+      if (actor?.role !== "ADMIN" && actor?.role !== "MANAGER") throw new ForbiddenException();
+      if (!target) throw new NotFoundException("Пользователь не найден");
+      if (target.role === "ADMIN" || (target.role === "MANAGER" && actor.role !== "ADMIN")) {
+        throw new ForbiddenException("Недостаточно прав для изменения этого баланса");
+      }
       const prior = await tx.balanceAdjustment.findUnique({ where: { id } });
       if (prior) {
         if (prior.actorId !== actorId || prior.playerId !== playerId || prior.delta !== delta || prior.reason !== reason || prior.before !== expected)

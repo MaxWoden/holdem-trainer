@@ -2,7 +2,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { Load } from "../Load";
 import { BalanceForm } from "@/components/admin/BalanceForm";
-import { PromoteForm } from "@/components/admin/PromoteForm";
+import { ManagerRoleForm } from "@/components/admin/ManagerRoleForm";
 import { roles, type StaffUserView } from "@/lib/admin-users";
 import { formatChips } from "@/lib/format";
 import { buttonClass } from "@/components/ui/button";
@@ -57,8 +57,9 @@ export function StaffProfile({viewer}:{viewer:User}) {
       <dt>Роль</dt><dd><span className="staff-role" data-role={user.role}>{roles[user.role]}</span></dd>
       <dt>Баланс кошелька</dt><dd>{formatChips(user.wallet?.balanceCents ?? 0)} фишек</dd>
     </dl>
-    {viewer?.role === "ADMIN" && user.role === "PLAYER" && <PromoteForm changed={refresh} id={id} />}
-    {user.role === "PLAYER" && <BalanceForm changed={refresh} player={id} balance={user.wallet?.balanceCents ?? 0}/>}
+    {viewer.role === "ADMIN" && user.role !== "ADMIN" &&
+      <ManagerRoleForm key={user.role} changed={refresh} id={id} isManager={user.role === "MANAGER"} />}
+    {(user.role === "PLAYER" || (viewer.role === "ADMIN" && user.role === "MANAGER")) && <BalanceForm changed={refresh} player={id} balance={user.wallet?.balanceCents ?? 0}/>}
     {journal.length > 0 && <details><summary>Журнал корректировок ({journal.length})</summary>
       {journal.map(entry => <p key={entry.id} className="border-b border-line py-2">
         {roundDate(entry.createdAt)} · {entry.actor.name} · {entry.delta > 0 ? "+" : ""}{entry.delta} ({entry.before} → {entry.after})<br/>{entry.reason}

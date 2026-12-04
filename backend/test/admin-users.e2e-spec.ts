@@ -37,6 +37,7 @@ it("restricts the directory and profile to staff and paginates filtered users", 
     }
     const player = users.find(user => user.role === "PLAYER")!;
     const manager = users.find(user => user.role === "MANAGER")!;
+    const admin = users.find(user => user.role === "ADMIN")!;
     const headersFor = (id: string) => ({
       Authorization: "Bearer " + app.get(JwtService).sign({ sub: id }),
       "Content-Type": "application/json",
@@ -59,8 +60,29 @@ it("restricts the directory and profile to staff and paginates filtered users", 
     });
     expect((await promote(manager.id)).status).toBe(403);
     expect((await promote(player.id)).status).toBe(403);
-    expect((await promote(users.find(user => user.role === "ADMIN")!.id)).status).toBe(201);
+    expect((await promote(admin.id)).status).toBe(201);
     expect((await fetch(url + "/admin/tables", { headers: headersFor(player.id) })).status).toBe(200);
+    const managerHeaders = headersFor(manager.id);
+    const postAs = (target: string, action: string, headers: ReturnType<typeof headersFor>, operation?: typeof body) =>
+      fetch(url + "/admin/users/" + target + "/" + action, {
+        method: "POST", headers, body: operation && JSON.stringify(operation),
+      });
+    const creditManager = { ...body, id: randomUUID() };
+    expect((await postAs(manager.id, "adjustments", headersFor(player.id), creditManager)).status).toBe(403);
+    expect((await postAs(manager.id, "adjustments", headersFor(admin.id), creditManager)).status).toBe(201);
+    expect(await (await postAs(manager.id, "adjustments", headersFor(admin.id), creditManager)).json())
+      .toMatchObject({ playerId: manager.id, before: 0, after: 25 });
+    expect((await postAs(admin.id, "adjustments", headersFor(admin.id), { ...body, id: randomUUID() })).status).toBe(403);
+
+    expect((await postAs(manager.id, "demote", headersFor(player.id))).status).toBe(403);
+    expect((await postAs(admin.id, "demote", headersFor(admin.id))).status).toBe(409);
+    const demotion = await postAs(manager.id, "demote", headersFor(admin.id));
+    expect(demotion.status).toBe(201);
+    expect(await demotion.json()).toEqual({ role: "PLAYER" });
+    expect((await fetch(url + "/admin/tables", { headers: managerHeaders })).status).toBe(403);
+    expect((await postAs(player.id, "adjustments", managerHeaders, { ...body, id: randomUUID() })).status).toBe(403);
+    expect(await db.wallet.findUnique({ where: { userId: manager.id } })).toMatchObject({ balanceCents: 25 });
+
     expect((await fetch(url + "/admin/users")).status).toBe(401);
   } finally {
     await db.balanceAdjustment.deleteMany({ where: { player: { name: { startsWith: prefix } } } });
