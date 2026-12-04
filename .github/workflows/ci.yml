@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -60,15 +61,57 @@ jobs:
   deploy:
     name: Deploy after checks
     needs: [frontend, backend]
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production
+    concurrency:
+      group: production
     steps:
-      - name: Trigger backend and frontend deployments
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Request Render deploy
         env:
           BACKEND_DEPLOY_HOOK: ${{ secrets.BACKEND_DEPLOY_HOOK }}
-          FRONTEND_DEPLOY_HOOK: ${{ secrets.FRONTEND_DEPLOY_HOOK }}
         run: |
-          test -n "$BACKEND_DEPLOY_HOOK" && test -n "$FRONTEND_DEPLOY_HOOK" || exit 1
-          curl --proto '=https' --fail --silent --show-error --output /dev/null --request POST "$BACKEND_DEPLOY_HOOK"
-          curl --proto '=https' --fail --silent --show-error --output /dev/null --request POST "$FRONTEND_DEPLOY_HOOK"
+          test -n "$BACKEND_DEPLOY_HOOK" || { echo "Missing BACKEND_DEPLOY_HOOK"; exit 1; }
+          curl --proto '=https' --fail --silent --show-error --max-time 30 --output /dev/null \
+            --request POST "${BACKEND_DEPLOY_HOOK}&ref=${GITHUB_SHA}"
+      - name: Publish the frontend to Netlify
+        env:
+          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          test -n "$NETLIFY_SITE_ID" && test -n "$NETLIFY_AUTH_TOKEN" || { echo "Missing Netlify configuration"; exit 1; }
+          python3 - <<'PYTHON'
+          import tomllib
+          from pathlib import Path
+
+          rules = tomllib.loads(Path("netlify.toml").read_text())["redirects"]
+          lines = []
+          for rule in rules:
+              status = str(rule["status"]) + ("!" if rule.get("force") else "")
+              lines.append(f'{rule["from"]} {rule["to"]} {status}')
+          Path("frontend/dist/_redirects").write_text("\n".join(lines) + "\n")
+          PYTHON
+          archive="$RUNNER_TEMP/holdem-trainer.zip"
+          (cd frontend/dist && zip -qr "$archive" .)
+          api="https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID/deploys"
+          auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          deploy=$(curl --fail --silent --show-error --max-time 45 --header "$auth" \
+            --header 'Content-Type: application/zip' --data-binary "@$archive" "$api")
+          deploy_id=$(jq --exit-status --raw-output '.id | strings | select(length > 0)' <<< "$deploy")
+          for attempt in {1..24}; do
+            state=$(curl --fail --silent --show-error --max-time 15 --header "$auth" "$api/$deploy_id" | jq --raw-output '.state')
+            case "$state" in
+              ready) echo "Netlify deploy $deploy_id is ready"; exit 0 ;;
+              error|rejected) echo "Netlify deploy $deploy_id: $state"; exit 1 ;;
+            esac
+            sleep 5
+          done
+          echo "Netlify deploy $deploy_id did not become ready in time"
+          exit 1

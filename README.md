@@ -21,3 +21,10 @@ docker compose --profile web up -d --build
 `npm run lint` проверяет код, `npm test` запускает тесты интерфейса, `npm run build` проверяет типы и собирает приложение. Серверные тесты запускаются командой `npm --prefix backend run test:all` и используют отдельную базу `fishka_test` с применёнными миграциями.
 
 При отправке изменений в `main` проверки выполняются в GitHub Actions. Размер сборки, время отображения интерфейса и количество повторных отрисовок приведены в [отчёте о производительности](docs/performance/README.md).
+
+
+## Публикация
+
+[Открыть тренажёр](https://cute-lokum-68b51a.netlify.app). Интерфейс размещён на Netlify, [API](https://holdem-trainer-api.onrender.com) — на Render, PostgreSQL — на Neon.
+
+После успешной сборки и тестов GitHub Actions запрашивает деплой API на Render и публикует интерфейс на Netlify. Для включения задайте переменные репозитория `DEPLOY_ENABLED=true` и `NETLIFY_SITE_ID`, а также секреты `NETLIFY_AUTH_TOKEN` и `BACKEND_DEPLOY_HOOK`. [GitHub Actions](https://github.com/MaxWoden/holdem-trainer/actions)
